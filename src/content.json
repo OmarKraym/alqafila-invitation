@@ -40,10 +40,10 @@
         "en": "Date"
       },
       "value": {
-        "start": "2027-03-15",
-        "end": "2027-03-18"
+        "start": "2026-12-12",
+        "end": "2026-12-14"
       },
-      "confirmed": false
+      "confirmed": true
     },
     "hours": {
       "label": {
@@ -59,10 +59,10 @@
         "en": "Venue"
       },
       "value": {
-        "ar": "[اسم المكان]",
-        "en": "[Venue name]"
+        "ar": "تاجورة",
+        "en": "Tajora"
       },
-      "confirmed": false
+      "confirmed": true
     },
     "hall": {
       "label": {
@@ -81,8 +81,8 @@
       "confirmed": false
     },
     "mapUrl": {
-      "value": "",
-      "confirmed": false
+      "value": "https://maps.app.goo.gl/nBDAgAd1W8EVpfkz9",
+      "confirmed": true
     }
   },
   "history": {
@@ -96,6 +96,14 @@
         "text": {
           "ar": "تأسيس شركة القافلة",
           "en": "Al-Qafila Company was founded."
+        },
+        "confirmed": true
+      },
+      {
+        "year": 2000,
+        "text": {
+          "ar": "اول استراد من الخارج",
+          "en": "First import from abroad"
         },
         "confirmed": true
       }
