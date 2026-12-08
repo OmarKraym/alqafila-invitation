@@ -237,7 +237,10 @@ body {
 }
 
 /* Countdown: small steel counter tiles beside the logo */
-.countdown { margin-inline-start: auto; display: grid; justify-items: end; gap: 0.25rem; }
+.countdown { display: grid; justify-items: start; gap: 0.25rem; }
+/* Countdown first (right, the Arabic start side), logo pushed to the other end.
+   With no countdown showing, the logo keeps its usual start position. */
+.countdown:not([hidden]) ~ .logo { margin-inline-start: auto; }
 .countdown[hidden], .countdown [hidden] { display: none !important; }
 .countdown__caption {
   margin: 0;

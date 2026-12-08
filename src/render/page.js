@@ -197,7 +197,7 @@ function invitationScreen(content, mode) {
   return `
 <section class="screen screen--invite" id="invitation" aria-labelledby="invite-title">
   <div class="invite">
-    <header class="invite__brand">${logo(content)}${countdownHtml(content, mode)}${previewTag}</header>
+    <header class="invite__brand">${countdownHtml(content, mode)}${logo(content)}${previewTag}</header>
     <div class="invite__text">${invitationText(content, mode)}</div>
     <figure class="bearing">
       <img class="bearing__img" src="assets/bearing-1200.webp"
