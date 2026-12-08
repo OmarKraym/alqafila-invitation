@@ -76,13 +76,26 @@ async function gh(path, options = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-function explainError(err) {
-  if (err.status === 401) return 'مفتاح الدخول غير صحيح أو انتهت صلاحيته.';
-  if (err.status === 403) return 'المفتاح لا يملك صلاحية كافية. يجب أن يملك صلاحية Contents: Read and write على هذا المستودع.';
-  if (err.status === 404) return `لم يُعثر على المستودع ${REPO} أو الملف ${FILE}. تأكد أن المفتاح يشمل هذا المستودع.`;
+/**
+ * Turns a GitHub error into a clear Arabic message.
+ * phase: 'load' (sign-in / reading the file) or 'save' (writing the file).
+ */
+function explainError(err, phase = 'load') {
+  const ghMsg = String(err.body?.message || '');
+  const detail = ghMsg ? ` (GitHub: ${ghMsg})` : '';
+  if (err.status === 401) return 'مفتاح الدخول غير صحيح أو انتهت صلاحيته. أنشئ مفتاحاً جديداً أو انسخه مرة أخرى.';
+  if (err.status === 403 && /rate limit/i.test(ghMsg)) return 'تجاوزت حد الطلبات المسموح في GitHub مؤقتاً. انتظر بضع دقائق ثم حاول مرة أخرى.';
+  if (err.status === 403 && /saml|sso/i.test(ghMsg)) return `يجب تفعيل المفتاح للمؤسسة على GitHub (SSO) أولاً.${detail}`;
+  if (err.status === 403 && phase === 'save')
+    return `المفتاح يقرأ البيانات لكنه لا يستطيع الحفظ. في إعدادات المفتاح على GitHub غيّر Contents من Read-only إلى Read and write، وتأكد أن Repository access يشمل ${REPO.split('/')[1]}. لا حاجة لمفتاح جديد: عدّل المفتاح نفسه ثم احفظ مرة أخرى.${detail}`;
+  if (err.status === 403)
+    return `المفتاح لا يصل إلى مستودع ${REPO.split('/')[1]}. في إعدادات المفتاح اختر Only select repositories ثم ${REPO.split('/')[1]}، وأعط Contents صلاحية Read and write.${detail}`;
+  if (err.status === 404 && phase === 'save')
+    return `المفتاح لا يملك صلاحية الكتابة على ${REPO}. عدّل المفتاح: Repository access يشمل المستودع، وContents = Read and write.${detail}`;
+  if (err.status === 404) return `لم يُعثر على المستودع ${REPO} أو الملف ${FILE}. تأكد أن المفتاح يشمل هذا المستودع.${detail}`;
   if (err.status === 409 || err.status === 422) return 'تغيّرت البيانات على GitHub منذ فتح اللوحة. أعد تحميل الصفحة ثم عدّل مرة أخرى.';
   if (err instanceof TypeError) return 'تعذّر الاتصال بـ GitHub. تحقق من الإنترنت ثم حاول مرة أخرى.';
-  return `حدث خطأ غير متوقع (${err.message}).`;
+  return `حدث خطأ غير متوقع (${err.message}).${detail}`;
 }
 
 const isPlaceholder = (s) => /\[|\]/.test(String(s ?? ''));
@@ -366,7 +379,7 @@ async function save() {
     setStatus('تم الحفظ. جاري نشر الصفحة…', 'ok');
     watchDeploy(res.commit.sha);
   } catch (err) {
-    setStatus(explainError(err), 'error');
+    setStatus(explainError(err, 'save'), 'error');
     btn.disabled = false;
   }
 }

@@ -22,7 +22,9 @@ function mockGitHub(page, state) {
     const req = route.request();
     const url = new URL(req.url());
     const auth = req.headers()['authorization'];
-    if (auth !== 'Bearer good-token') return route.fulfill({ status: 401, json: { message: 'Bad credentials' } });
+    const readOnly = auth === 'Bearer read-token';
+    if (auth !== 'Bearer good-token' && !readOnly) return route.fulfill({ status: 401, json: { message: 'Bad credentials' } });
+    if (readOnly && req.method() === 'PUT') return route.fulfill({ status: 403, json: { message: 'Resource not accessible by personal access token' } });
     if (url.pathname.endsWith('/contents/src/content.json') && req.method() === 'GET')
       return route.fulfill({ json: { sha: state.sha, content: b64(state.text).replace(/(.{60})/g, '$1\n') } });
     if (url.pathname.endsWith('/contents/src/content.json') && req.method() === 'PUT') {
@@ -99,6 +101,24 @@ for (const [w, h, label] of [[390, 844, 'phone'], [1366, 900, 'desktop']]) {
   // No sideways scroll on the panel
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   check(!overflow, `${label}: no horizontal overflow`);
+  await ctx.close();
+}
+
+// A key with Contents: Read-only signs in but cannot save → message says what to change
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const state = { sha: 'sha0', text: content, puts: [] };
+  await mockGitHub(page, state);
+  await page.goto(`${base}admin/`);
+  await page.fill('#token', 'read-token');
+  await page.click('button[type=submit]');
+  await page.waitForSelector('#f-hall');
+  await page.fill('#f-hall', '4');
+  await page.click('#save');
+  await page.waitForSelector('.savebar__status.is-error');
+  const msg = await page.textContent('#status');
+  check(msg.includes('Read and write') && msg.includes('Read-only') && msg.includes('لا حاجة لمفتاح جديد'), 'read-only key: save error explains the exact fix');
   await ctx.close();
 }
 
