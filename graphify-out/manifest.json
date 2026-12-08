@@ -1,0 +1,152 @@
+{
+  "/home/claude/alqafila-invitation/package.json": {
+    "mtime": 1796754919.8938997,
+    "seen": 1796754920.219199,
+    "ast_hash": "2270771a2e0631c662a56ca2a7cfcf2d",
+    "semantic_hash": "2270771a2e0631c662a56ca2a7cfcf2d"
+  },
+  "/home/claude/alqafila-invitation/src/content.js": {
+    "mtime": 1796753959.5958471,
+    "seen": 1796754920.219205,
+    "ast_hash": "42d6db78d8eee7a66ff622d9ae44a6cf",
+    "semantic_hash": "42d6db78d8eee7a66ff622d9ae44a6cf"
+  },
+  "/home/claude/alqafila-invitation/src/main.js": {
+    "mtime": 1796753959.6038034,
+    "seen": 1796754920.2192068,
+    "ast_hash": "f75f92f1fd4050f2d901c6da5c70f9b5",
+    "semantic_hash": "f75f92f1fd4050f2d901c6da5c70f9b5"
+  },
+  "/home/claude/alqafila-invitation/src/render/page.js": {
+    "mtime": 1796754477.1297574,
+    "seen": 1796754920.2192085,
+    "ast_hash": "cdffbf16d1d22182e12132e5a9560b12",
+    "semantic_hash": "cdffbf16d1d22182e12132e5a9560b12"
+  },
+  "/home/claude/alqafila-invitation/src/styles/main.css": {
+    "mtime": 1796754676.193891,
+    "seen": 1796754920.2192097,
+    "ast_hash": "1611e86df394619f5cc865368ed9a7e2",
+    "semantic_hash": "1611e86df394619f5cc865368ed9a7e2"
+  },
+  "/home/claude/alqafila-invitation/tests/fit.test.mjs": {
+    "mtime": 1796754527.0696096,
+    "seen": 1796754920.2192104,
+    "ast_hash": "88a5be77e987d92f46e2b972cfc1a8c8",
+    "semantic_hash": "88a5be77e987d92f46e2b972cfc1a8c8"
+  },
+  "/home/claude/alqafila-invitation/tests/fixtures/longest.js": {
+    "mtime": 1796753006.2366061,
+    "seen": 1796754920.2192116,
+    "ast_hash": "fdbaa7e53a54ce5bff724b0608113097",
+    "semantic_hash": "fdbaa7e53a54ce5bff724b0608113097"
+  },
+  "/home/claude/alqafila-invitation/tests/fixtures/timeline.js": {
+    "mtime": 1796753006.2376564,
+    "seen": 1796754920.2192123,
+    "ast_hash": "a252c3bc86bbec0eb357704678c1a435",
+    "semantic_hash": "a252c3bc86bbec0eb357704678c1a435"
+  },
+  "/home/claude/alqafila-invitation/tools/bearing/emblem_mask.py": {
+    "mtime": 1796753596.5365937,
+    "seen": 1796754920.219213,
+    "ast_hash": "a58f5263bfeb3ab1b5ec006e0ac976fd",
+    "semantic_hash": "a58f5263bfeb3ab1b5ec006e0ac976fd"
+  },
+  "/home/claude/alqafila-invitation/tools/bearing/engraving.mjs": {
+    "mtime": 1796753289.1002545,
+    "seen": 1796754920.219214,
+    "ast_hash": "894e1f3f3037caefcde179eee4afff83",
+    "semantic_hash": "894e1f3f3037caefcde179eee4afff83"
+  },
+  "/home/claude/alqafila-invitation/tools/bearing/export.py": {
+    "mtime": 1796754387.3882284,
+    "seen": 1796754920.2192152,
+    "ast_hash": "f7bb773d3ed47e70cceea3f0a87d0d28",
+    "semantic_hash": "f7bb773d3ed47e70cceea3f0a87d0d28"
+  },
+  "/home/claude/alqafila-invitation/tools/bearing/params.json": {
+    "mtime": 1796753289.0986917,
+    "seen": 1796754920.219216,
+    "ast_hash": "5c761624dd4f592d72771443327ef1aa",
+    "semantic_hash": "5c761624dd4f592d72771443327ef1aa"
+  },
+  "/home/claude/alqafila-invitation/tools/bearing/render.py": {
+    "mtime": 1796753589.4065702,
+    "seen": 1796754920.219217,
+    "ast_hash": "1f0a41c26cf45bb6c87b0e0b5a258ead",
+    "semantic_hash": "1f0a41c26cf45bb6c87b0e0b5a258ead"
+  },
+  "/home/claude/alqafila-invitation/tools/clean_logo.py": {
+    "mtime": 1796753002.2768862,
+    "seen": 1796754920.2192183,
+    "ast_hash": "13f27d4fa4f435b406a5f304ce9734c6",
+    "semantic_hash": "13f27d4fa4f435b406a5f304ce9734c6"
+  },
+  "/home/claude/alqafila-invitation/vite.config.js": {
+    "mtime": 1796753698.4038575,
+    "seen": 1796754920.2192187,
+    "ast_hash": "32b84a45ea65e585e6c33f4992099756",
+    "semantic_hash": "32b84a45ea65e585e6c33f4992099756"
+  },
+  "/home/claude/alqafila-invitation/README.md": {
+    "mtime": 1796754778.4898946,
+    "seen": 1796754920.2192197,
+    "ast_hash": "69d9c97a407fb457ba94a8534c24a565",
+    "semantic_hash": "69d9c97a407fb457ba94a8534c24a565"
+  },
+  "/home/claude/alqafila-invitation/TEST-REPORT.md": {
+    "mtime": 1796754790.6898952,
+    "seen": 1796754920.2192204,
+    "ast_hash": "7f3544874f0076795a23fb77a777797d",
+    "semantic_hash": "7f3544874f0076795a23fb77a777797d"
+  },
+  "/home/claude/alqafila-invitation/index.html": {
+    "mtime": 1796753006.2354617,
+    "seen": 1796754920.2192214,
+    "ast_hash": "29d58fa39a691ba79509f0dda41f07d4",
+    "semantic_hash": "29d58fa39a691ba79509f0dda41f07d4"
+  },
+  "/home/claude/alqafila-invitation/public/assets/alqafila-emblem.png": {
+    "mtime": 1796753062.1018333,
+    "seen": 1796754920.219222,
+    "ast_hash": "37ad029d5a2cc3d580d8fd09ecddfdcc",
+    "semantic_hash": "37ad029d5a2cc3d580d8fd09ecddfdcc"
+  },
+  "/home/claude/alqafila-invitation/public/assets/alqafila-logo.webp": {
+    "mtime": 1796753005.9938314,
+    "seen": 1796754920.2192228,
+    "ast_hash": "ce468d8b18c2097b64cc0d58155e4c6d",
+    "semantic_hash": "ce468d8b18c2097b64cc0d58155e4c6d"
+  },
+  "/home/claude/alqafila-invitation/public/assets/bearing-1200.webp": {
+    "mtime": 1796754393.789881,
+    "seen": 1796754920.2192235,
+    "ast_hash": "d31c65de9c73ce71223afea969ec9761",
+    "semantic_hash": "d31c65de9c73ce71223afea969ec9761"
+  },
+  "/home/claude/alqafila-invitation/public/assets/bearing-1800.webp": {
+    "mtime": 1796754399.781881,
+    "seen": 1796754920.2192242,
+    "ast_hash": "39ce3c8c025caf3a91c379a762ee825c",
+    "semantic_hash": "39ce3c8c025caf3a91c379a762ee825c"
+  },
+  "/home/claude/alqafila-invitation/public/assets/bearing-600.webp": {
+    "mtime": 1796754390.497881,
+    "seen": 1796754920.2192256,
+    "ast_hash": "70f39eb866f702d91f1562747c1aa23a",
+    "semantic_hash": "70f39eb866f702d91f1562747c1aa23a"
+  },
+  "/home/claude/alqafila-invitation/tools/bearing/out/engraving-inner.png": {
+    "mtime": 1796753301.8338418,
+    "seen": 1796754920.2192266,
+    "ast_hash": "dee35317f0ebdbd955fa4977ea80f30d",
+    "semantic_hash": "dee35317f0ebdbd955fa4977ea80f30d"
+  },
+  "/home/claude/alqafila-invitation/tools/bearing/out/engraving-outer.png": {
+    "mtime": 1796753290.6418414,
+    "seen": 1796754920.219227,
+    "ast_hash": "ece8d0c9251efca8c3e45ad340fc97b7",
+    "semantic_hash": "ece8d0c9251efca8c3e45ad340fc97b7"
+  }
+}

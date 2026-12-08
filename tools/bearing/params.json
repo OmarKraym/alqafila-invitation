@@ -1,0 +1,15 @@
+{
+  "outerR": 1.0,
+  "outerShoulderR": 0.775,
+  "innerShoulderR": 0.585,
+  "boreR": 0.40,
+  "halfWidth": 0.21,
+  "chamfer": 0.03,
+  "ballR": 0.125,
+  "grooveR": 0.13,
+  "balls": 13,
+  "engraving": { "width": 8192, "height": 512 },
+  "emblemTexture": 2048,
+  "emblemCenterR": 0.4925,
+  "emblemSize": 0.078
+}

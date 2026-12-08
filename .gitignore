@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-test/
+dist-test-timeline/
+tools/bearing/out/bearing.png
+tools/bearing/out/preview.png
+graphify-out/.graphify_*
+graphify-out/cache/

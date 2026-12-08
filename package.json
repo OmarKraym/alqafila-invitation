@@ -1,0 +1,23 @@
+{
+  "name": "alqafila-exhibition-invitation",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Bilingual two-screen exhibition invitation for Al-Qafila Company",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:fit": "node tests/fit.test.mjs",
+    "build:test": "INVITE_FIXTURE=longest vite build --outDir dist-test --emptyOutDir",
+    "build:test-timeline": "INVITE_FIXTURE=timeline vite build --outDir dist-test-timeline --emptyOutDir"
+  },
+  "dependencies": {
+    "@fontsource-variable/alexandria": "^5.3.1",
+    "@fontsource-variable/archivo": "^5.3.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.63.0",
+    "vite": "^8.4.2"
+  }
+}
