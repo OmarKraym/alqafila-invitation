@@ -25,9 +25,21 @@ npm run preview    # serve dist/ locally
 
 `dist/` is a static site with relative paths. Open it from disk, or upload the folder to any web host (GitHub Pages, Netlify, cPanel and so on).
 
-## Edit the content
+## Control panel
 
-All text and event data live in **`src/content.js`**:
+Open **`/admin/`** on the live site: https://omarkraym.github.io/alqafila-invitation/admin/
+
+- Sign in with a GitHub fine-grained token: Repository access → only `alqafila-invitation`; Permissions → Contents: Read and write (optional: Actions: Read, to see the deploy status). The panel shows these steps too.
+- Edit the event fields and company milestones, tick «مؤكد» for official values, watch the live preview (phone / desktop, visitor view / with drafts), then press «حفظ ونشر».
+- Saving commits `src/content.json` to `main`. The GitHub Pages workflow rebuilds the page in about a minute.
+- The panel blocks saving a confirmed field that is empty or still a `[placeholder]`, and warns if someone else changed the file meanwhile.
+- The token stays in that browser only. Anyone without a token sees only the sign-in form.
+
+The bearing engraving (company names, 1994) is part of the rendered image, so it is not edited in the panel.
+
+## Edit the content by hand
+
+All text and event data live in **`src/content.json`** (`src/content.js` just loads it):
 
 - Each field stores its value once, with Arabic and English labels.
 - A shared value (booth `B-12`, hall, hours) is shown once. A value that differs by language uses `{ ar, en }`.
@@ -40,7 +52,8 @@ The page text is rendered into `index.html` at build time (`vite.config.js` + `s
 ## Project layout
 
 ```
-src/content.js            the one editable content file
+src/content.json          the one editable content file (edited by /admin/)
+admin/                    control panel (GitHub API, live preview)
 src/render/page.js        reusable bilingual components → HTML
 src/styles/main.css       tokens (colour, type, spacing) + layouts
 src/main.js               navigation enhancements
@@ -77,6 +90,7 @@ python3 tools/bearing/export.py tools/bearing/out/bearing.png public/assets
 ```bash
 npm run build:test     # builds the longest-name fixture into dist-test/
 npm run test:fit       # serves it and runs every check in Chrome
+npm run build && npm run test:admin   # control panel with a fake GitHub API
 CHROME=/path/to/chrome OUT_DIR=dist npm run test:fit   # another browser path or build
 ```
 

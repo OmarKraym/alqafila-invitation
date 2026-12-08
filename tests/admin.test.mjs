@@ -1,0 +1,110 @@
+/**
+ * Control-panel test with a fake GitHub API (no real token, nothing is pushed).
+ *   npm run build && node tests/admin.test.mjs
+ */
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+import { readFileSync, mkdirSync } from 'node:fs';
+
+const SHOTS = process.env.SHOTS;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+const server = await preview({ preview: { port: 4191, strictPort: false }, build: { outDir: 'dist' } });
+const base = server.resolvedUrls.local[0];
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+
+const results = [];
+const check = (ok, msg) => results.push({ ok: !!ok, msg });
+const content = readFileSync('src/content.json', 'utf8');
+const b64 = (t) => Buffer.from(t, 'utf8').toString('base64');
+
+function mockGitHub(page, state) {
+  return page.route('https://api.github.com/**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const auth = req.headers()['authorization'];
+    if (auth !== 'Bearer good-token') return route.fulfill({ status: 401, json: { message: 'Bad credentials' } });
+    if (url.pathname.endsWith('/contents/src/content.json') && req.method() === 'GET')
+      return route.fulfill({ json: { sha: state.sha, content: b64(state.text).replace(/(.{60})/g, '$1\n') } });
+    if (url.pathname.endsWith('/contents/src/content.json') && req.method() === 'PUT') {
+      const body = req.postDataJSON();
+      state.puts.push(body);
+      if (body.sha !== state.sha) return route.fulfill({ status: 409, json: { message: 'sha mismatch' } });
+      state.text = Buffer.from(body.content, 'base64').toString('utf8');
+      state.sha = `sha${state.puts.length}`;
+      return route.fulfill({ json: { content: { sha: state.sha }, commit: { sha: `commit${state.puts.length}` } } });
+    }
+    if (url.pathname.endsWith('/actions/runs'))
+      return route.fulfill({ json: { workflow_runs: [{ head_sha: `commit${state.puts.length}`, status: 'completed', conclusion: 'success' }] } });
+    return route.fulfill({ status: 404, json: {} });
+  });
+}
+
+for (const [w, h, label] of [[390, 844, 'phone'], [1366, 900, 'desktop']]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500 });
+  const page = await ctx.newPage();
+  const state = { sha: 'sha0', text: content, puts: [] };
+  await mockGitHub(page, state);
+  await page.goto(`${base}admin/`);
+
+  // Wrong token → clear message, back to sign-in
+  await page.fill('#token', 'bad-token');
+  await page.click('button[type=submit]');
+  await page.waitForSelector('.alert--error');
+  check((await page.textContent('.alert--error')).includes('غير صحيح'), `${label}: wrong token shows an Arabic error`);
+
+  // Good token → editor with data from "GitHub"
+  await page.fill('#token', 'good-token');
+  await page.click('button[type=submit]');
+  await page.waitForSelector('#f-name-ar');
+  check((await page.inputValue('#f-name-ar')) === '[اسم المعرض]', `${label}: editor loads content.json`);
+  check(await page.isDisabled('#save'), `${label}: save disabled with no changes`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/admin-${label}-1.png`, fullPage: false });
+
+  // Confirm a placeholder → blocked by validation
+  await page.check('#f-name-ok');
+  await page.click('#save');
+  await page.waitForSelector('.savebar__status.is-error');
+  check(state.puts.length === 0, `${label}: confirmed placeholder is not saved`);
+  check(await page.$('[data-field="name"].has-error'), `${label}: the field with the problem is marked`);
+
+  // Real values → saved, preview shows them, payload is correct UTF-8 JSON
+  await page.fill('#f-name-ar', 'معرض ليبيا للصناعة');
+  await page.fill('#f-name-en', 'Libya Industry Expo');
+  await page.fill('#f-booth', 'C-7');
+  await page.check('#f-booth-ok');
+  await page.waitForTimeout(400);
+  const previewText = await page.frameLocator('#frame').locator('body').innerText();
+  check(previewText.includes('معرض ليبيا للصناعة') && previewText.includes('C-7'), `${label}: live preview shows the new values`);
+  await page.click('#save');
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent.includes('تم'));
+  const saved = JSON.parse(state.text);
+  check(saved.event.name.value.ar === 'معرض ليبيا للصناعة' && saved.event.name.confirmed && saved.event.booth.value === 'C-7', `${label}: saved JSON has the new values (Arabic intact)`);
+  check(state.puts[0]?.sha === 'sha0' && state.puts[0]?.branch === 'main', `${label}: commit sent with the loaded sha to main`);
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent.includes('تم النشر'), null, { timeout: 15000 });
+  check(true, `${label}: deploy status reaches «تم النشر»`);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/admin-${label}-2.png`, fullPage: false });
+
+  // Someone else changed the file → conflict message, nothing overwritten
+  state.sha = 'changed-elsewhere';
+  await page.fill('#f-hall', '5');
+  await page.click('#save');
+  await page.waitForSelector('.savebar__status.is-error');
+  check((await page.textContent('#status')).includes('أعد تحميل'), `${label}: conflict tells you to reload`);
+
+  // Add a milestone row
+  const before = await page.locator('.milestone-edit').count();
+  await page.click('text=+ إضافة محطة');
+  check((await page.locator('.milestone-edit').count()) === before + 1, `${label}: add milestone`);
+
+  // No sideways scroll on the panel
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+  check(!overflow, `${label}: no horizontal overflow`);
+  await ctx.close();
+}
+
+await browser.close();
+await new Promise((r) => server.httpServer.close(r));
+for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.msg}`);
+const bad = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - bad} passed, ${bad} failed`);
+process.exit(bad ? 1 : 0);

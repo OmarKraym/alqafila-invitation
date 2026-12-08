@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { renderPage, renderTitle } from './src/render/page.js';
 import content from './src/content.js';
 
@@ -44,16 +44,17 @@ function openableFromDisk() {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
+        // Only the invitation page; the admin page is used online and stays a module.
+        if (!/(^|[\\/])index\.html$/.test(ctx.filename) || /[\\/]admin[\\/]/.test(ctx.filename)) return html;
         let out = html.replace(/\s+crossorigin(="[^"]*")?/g, '');
-        for (const [file, chunk] of Object.entries(ctx.bundle || {})) {
-          if (chunk.type !== 'chunk' || !chunk.isEntry) continue;
-          if (/^\s*(import|export)\s/m.test(chunk.code)) continue; // keep real modules as they are
-          const tag = new RegExp(`<script type="module"[^>]*src="[^"]*${file.split('/').pop()}"[^>]*></script>\\s*`);
-          out = out.replace(tag, '');
-          const code = chunk.code.replace(/<\/script/gi, '<\\/script');
-          out = out.replace('</body>', `<script>(()=>{${code}})();</script>\n</body>`);
-          delete ctx.bundle[file];
-        }
+        const chunk = ctx.chunk;
+        if (!chunk || chunk.imports.length || chunk.dynamicImports.length) return out;
+        const file = chunk.fileName;
+        const tag = new RegExp(`<script type="module"[^>]*src="[^"]*${file.split('/').pop()}"[^>]*></script>\\s*`);
+        out = out.replace(tag, '');
+        const code = chunk.code.replace(/<\/script/gi, '<\\/script');
+        out = out.replace('</body>', `<script>(()=>{${code}})();</script>\n</body>`);
+        delete ctx.bundle[file];
         return out;
       },
     },
@@ -63,7 +64,17 @@ function openableFromDisk() {
 export default defineConfig({
   base: './',
   plugins: [invitationHtml(), openableFromDisk()],
-  build: { target: 'es2020', assetsInlineLimit: 0 },
+  build: {
+    target: 'es2020',
+    assetsInlineLimit: 0,
+    modulePreload: { polyfill: false },
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        admin: fileURLToPath(new URL('./admin/index.html', import.meta.url)),
+      },
+    },
+  },
   server: { host: true },
   preview: { host: true },
 });
