@@ -140,6 +140,35 @@ function plate(content, mode) {
   return `<dl class="plate" style="--plate-wide-cols:${wideCols}">${cells}</dl>`;
 }
 
+/* ---------- Countdown ---------- */
+
+/** Times like "10:00 – 18:00" → ['10:00', '18:00']. */
+const times = (v) => (typeof v === 'string' ? v.match(/\b\d{1,2}:\d{2}\b/g) || [] : []).map((t) => t.padStart(5, '0'));
+
+/**
+ * Countdown to the first day (at the opening hour, local event time).
+ * Rendered hidden; src/countdown.js shows and updates it in the browser.
+ */
+function countdownHtml(content, mode) {
+  const ev = content.event;
+  const ui = content.ui.countdown;
+  if (!ev.countdown?.enabled || !ui || !isShown(ev.dates, mode) || !ev.dates.value?.start) return '';
+  const tz = ev.timezone || '+02:00';
+  const [open = '00:00', close] = isShown(ev.hours, mode) ? times(ev.hours.value) : [];
+  const start = `${ev.dates.value.start}T${open}:00${tz}`;
+  const end = `${ev.dates.value.end || ev.dates.value.start}T${close || '23:59'}:00${tz}`;
+  const unit = (key) =>
+    `<span class="countdown__unit"><bdi class="countdown__num" dir="ltr" data-unit="${key}">00</bdi>` +
+    `<span class="countdown__label"><span lang="ar">${esc(ui.units[key].ar)}</span><span lang="en" dir="ltr">${esc(ui.units[key].en)}</span></span></span>`;
+  return (
+    `<div class="countdown" data-countdown data-start="${esc(start)}" data-end="${esc(end)}" data-label="${esc(ui.caption.ar)} | ${esc(ui.caption.en)}" role="timer" hidden${draftAttr(ev.dates)}>` +
+    `<p class="countdown__caption">${biInline(ui.caption)}</p>` +
+    `<div class="countdown__tiles" data-tiles>${['d', 'h', 'm', 's'].map(unit).join('')}</div>` +
+    `<p class="countdown__open" data-open hidden><span class="countdown__dot" aria-hidden="true"></span>${biInline(ui.open)}</p>` +
+    `</div>`
+  );
+}
+
 /* ---------- Screen 1 ---------- */
 
 function invitationText(content, mode) {
@@ -168,7 +197,7 @@ function invitationScreen(content, mode) {
   return `
 <section class="screen screen--invite" id="invitation" aria-labelledby="invite-title">
   <div class="invite">
-    <header class="invite__brand">${logo(content)}${previewTag}</header>
+    <header class="invite__brand">${logo(content)}${countdownHtml(content, mode)}${previewTag}</header>
     <div class="invite__text">${invitationText(content, mode)}</div>
     <figure class="bearing">
       <img class="bearing__img" src="assets/bearing-1200.webp"

@@ -119,6 +119,7 @@ a { color: var(--bronze); }
 .input input:focus { border-color: var(--bronze); }
 .toggle { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem; }
 .toggle input { width: 1.2rem; height: 1.2rem; accent-color: var(--bronze); }
+.toggles { display: grid; gap: 0.5rem; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 
 .savebar {

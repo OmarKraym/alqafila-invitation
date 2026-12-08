@@ -11,7 +11,8 @@
     "test:fit": "node tests/fit.test.mjs",
     "build:test": "INVITE_FIXTURE=longest vite build --outDir dist-test --emptyOutDir",
     "build:test-timeline": "INVITE_FIXTURE=timeline vite build --outDir dist-test-timeline --emptyOutDir",
-    "test:admin": "node tests/admin.test.mjs"
+    "test:admin": "node tests/admin.test.mjs",
+    "test:countdown": "node tests/countdown.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/alexandria": "^5.3.1",

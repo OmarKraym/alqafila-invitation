@@ -35,6 +35,8 @@ Open **`/admin/`** on the live site: https://omarkraym.github.io/alqafila-invita
 - The panel blocks saving a confirmed field that is empty or still a `[placeholder]`, and warns if someone else changed the file meanwhile.
 - The token stays in that browser only. Anyone without a token sees only the sign-in form.
 
+**Countdown:** screen 1 shows a countdown beside the logo, to the first exhibition day at the opening hour taken from «الوقت» (Libya time, `event.timezone` = `+02:00`; midnight if the hours are not confirmed). It appears only when the date is confirmed, shows «المعرض مفتوح الآن | Open now» during the exhibition, and hides after it ends. The panel has an on/off switch under «التاريخ».
+
 The bearing engraving (company names, 1994) is part of the rendered image, so it is not edited in the panel.
 
 ## Edit the content by hand
@@ -91,6 +93,7 @@ python3 tools/bearing/export.py tools/bearing/out/bearing.png public/assets
 npm run build:test     # builds the longest-name fixture into dist-test/
 npm run test:fit       # serves it and runs every check in Chrome
 npm run build && npm run test:admin   # control panel with a fake GitHub API
+npm run build && node tests/countdown.test.mjs   # countdown before / during / after, fake clock
 CHROME=/path/to/chrome OUT_DIR=dist npm run test:fit   # another browser path or build
 ```
 

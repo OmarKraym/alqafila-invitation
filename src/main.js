@@ -2,6 +2,8 @@
  * Small enhancements on top of the server-rendered page.
  * The page works without this file: links jump, native snapping aligns.
  */
+import './countdown.js';
+
 const root = document.documentElement;
 const screens = [...document.querySelectorAll('.screen')];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -61,4 +63,45 @@ window.addEventListener(
     screens[next].scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
   },
   { passive: false }
+);
+
+// 5. Touch: a quick swipe always lands on the next/previous screen.
+//    Native snapping does the move; this only finishes it when a short flick
+//    snaps back. Off while zoomed in or when a screen grew taller than the viewport.
+let touch = null;
+const settle = (cb) => {
+  let t = 0;
+  const done = () => {
+    clearTimeout(t);
+    window.removeEventListener('scrollend', done);
+    cb();
+  };
+  window.addEventListener('scrollend', done);
+  t = setTimeout(done, 700);
+};
+window.addEventListener(
+  'touchstart',
+  (e) => {
+    touch = e.touches.length === 1
+      ? { y: e.touches[0].clientY, t: performance.now(), from: Math.round(window.scrollY / window.innerHeight) }
+      : null;
+  },
+  { passive: true }
+);
+window.addEventListener(
+  'touchend',
+  (e) => {
+    const t = touch;
+    touch = null;
+    if (!t || root.classList.contains('snap-loose') || (window.visualViewport && window.visualViewport.scale > 1.01)) return;
+    const dy = t.y - e.changedTouches[0].clientY;
+    if (Math.abs(dy) < 40 || performance.now() - t.t > 800) return;
+    const target = Math.min(screens.length - 1, Math.max(0, t.from + (dy > 0 ? 1 : -1)));
+    if (target === t.from) return;
+    settle(() => {
+      if (Math.round(window.scrollY / window.innerHeight) !== target)
+        screens[target].scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    });
+  },
+  { passive: true }
 );

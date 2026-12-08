@@ -12,6 +12,7 @@ import '@fontsource-variable/alexandria/wght.css';
 import '@fontsource-variable/archivo/wdth.css';
 import './admin.css';
 import siteCss from '../src/styles/main.css?inline';
+import countdownScript from '../src/countdown.js?raw';
 import { renderPage } from '../src/render/page.js';
 
 const REPO = 'OmarKraym/alqafila-invitation';
@@ -222,11 +223,17 @@ function eventField(def) {
       textInput({ id, label: def.kind === 'url' ? 'الرابط' : 'القيمة', type: def.kind === 'url' ? 'url' : 'text', value: field.value, dir: 'ltr', placeholder: def.kind === 'url' ? 'https://' : def.placeholder, onInput: (v) => (field.value = v) }),
     ];
   }
+  const extra =
+    def.kind === 'dates'
+      ? el('label', { class: 'toggle' },
+          el('input', { type: 'checkbox', id: 'f-countdown', checked: !!data.event.countdown?.enabled, onchange: (e) => { data.event.countdown = { ...(data.event.countdown || {}), enabled: e.target.checked }; onEdit(); } }),
+          el('span', {}, 'إظهار العداد التنازلي (حتى يوم الافتتاح وساعة البدء من حقل «الوقت»)'))
+      : null;
   return el('fieldset', { class: `field${field.confirmed ? ' is-confirmed' : ''}`, 'data-field': def.key },
     el('legend', {}, def.title),
     def.hint && el('p', { class: 'hint' }, def.hint),
     el('div', { class: `inputs inputs--${def.kind}` }, inputs),
-    confirmedToggle(field, `${id}-ok`));
+    el('div', { class: 'toggles' }, confirmedToggle(field, `${id}-ok`), extra));
 }
 
 function milestoneRow(m, index) {
@@ -314,7 +321,7 @@ function drawPreview() {
   frame.style.transform = `scale(${scale})`;
   frame.style.marginLeft = scale === 1 ? `${Math.max(0, (box.clientWidth - w) / 2)}px` : '0';
   box.style.height = `${Math.round(h * scale)}px`;
-  frame.srcdoc = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="${SITE_URL}"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${siteCss}</style></head><body>${renderPage(data, { mode: previewState.mode })}</body></html>`;
+  frame.srcdoc = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="${SITE_URL}"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${siteCss}</style></head><body>${renderPage(data, { mode: previewState.mode })}<script>${countdownScript.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 }
 window.addEventListener('resize', () => schedulePreview());
 

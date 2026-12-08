@@ -83,6 +83,10 @@
     "mapUrl": {
       "value": "https://maps.app.goo.gl/nBDAgAd1W8EVpfkz9",
       "confirmed": true
+    },
+    "timezone": "+02:00",
+    "countdown": {
+      "enabled": true
     }
   },
   "history": {
@@ -133,6 +137,34 @@
     "pageTitle": {
       "ar": "دعوة شركة القافلة",
       "en": "Al-Qafila Company invitation"
+    },
+    "countdown": {
+      "caption": {
+        "ar": "يبدأ المعرض خلال",
+        "en": "Opens in"
+      },
+      "open": {
+        "ar": "المعرض مفتوح الآن",
+        "en": "Open now"
+      },
+      "units": {
+        "d": {
+          "ar": "يوم",
+          "en": "Days"
+        },
+        "h": {
+          "ar": "ساعة",
+          "en": "Hrs"
+        },
+        "m": {
+          "ar": "دقيقة",
+          "en": "Min"
+        },
+        "s": {
+          "ar": "ثانية",
+          "en": "Sec"
+        }
+      }
     }
   }
 }

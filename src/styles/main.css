@@ -236,6 +236,65 @@ body {
   object-fit: contain;
 }
 
+/* Countdown: small steel counter tiles beside the logo */
+.countdown { margin-inline-start: auto; display: grid; justify-items: end; gap: 0.25rem; }
+.countdown[hidden], .countdown [hidden] { display: none !important; }
+.countdown__caption {
+  margin: 0;
+  font-size: var(--fs-label);
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+.countdown__tiles { display: flex; gap: 0.3rem; }
+.countdown__unit {
+  display: grid;
+  justify-items: center;
+  min-width: 2.35rem;
+  padding: 0.2rem 0.3rem 0.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fbfcfb 0%, #e9ebe8 55%, #f4f5f3 100%);
+}
+.countdown__num {
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-stretch: 108%;
+  font-size: clamp(1rem, min(4.6vw, calc(var(--vh) * 2.6)), 1.6rem);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--graphite);
+}
+.countdown__label { display: grid; justify-items: center; font-size: 0.75rem; line-height: 1.2; color: var(--ink-2); }
+.countdown__label [lang='en'] { font-size: 0.75rem; }
+.countdown__open {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: var(--graphite);
+  color: var(--paper-hi);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+.countdown__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #6fbf73; box-shadow: 0 0 0 3px rgb(111 191 115 / 0.25); }
+
+/* Wide screens: larger counter */
+@media (min-aspect-ratio: 5/4) and (min-height: 521px) {
+  .countdown__num { font-size: clamp(1.25rem, calc(var(--vh) * 3.3), 2.25rem); }
+  .countdown__unit { min-width: 3rem; padding: 0.3rem 0.45rem 0.35rem; }
+  .countdown__label, .countdown__label [lang='en'] { font-size: 0.8rem; }
+}
+
+/* Portrait phones: no visible caption (the timer's aria-label carries it), compact tiles */
+@media (max-aspect-ratio: 5/4) and (max-width: 600px) {
+  .countdown__caption { display: none; }
+  .invite__brand { column-gap: 0.5rem; }
+  .countdown__tiles { gap: 0.18rem; }
+  .countdown__unit { min-width: 1.85rem; padding: 0.15rem 0.15rem 0.2rem; }
+}
+
 /* Event details: a machined data plate */
 .plate {
   grid-area: plate;

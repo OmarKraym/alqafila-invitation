@@ -44,6 +44,12 @@ Live resize sweep in one page, fit re-checked at each step: 320×568 → 360×64
 
 Long names are set slightly smaller (down to 80 %, never below 17 px Arabic / 16 px English). Shorter real names will be larger.
 
+## Added later (same day)
+
+- Countdown beside the logo, visible during every fit check above (all builds pass 144/144 over http and from disk). `tests/countdown.test.mjs`: before start shows the right days/hours/minutes/seconds and ticks each second; during the exhibition shows «Open now»; after the end it hides (7/7).
+- Touch: a short flick sometimes snapped back with CSS snapping alone (5 of 20 at 320×568). A small helper now finishes the move. After it: 120/120 swipes landed right (390×844, 320×568, 844×390).
+- Control panel `/admin/`: 25/25 with a fake GitHub API (sign-in errors, placeholder blocked, Arabic saved intact, live preview, deploy status, conflict, read-only key).
+
 ## Limits: what was NOT tested
 
 - Only the Chrome engine. Not tested in Safari (iPhone) or Firefox, and not on real devices.
