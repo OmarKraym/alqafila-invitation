@@ -50,6 +50,8 @@ Long names are set slightly smaller (down to 80 %, never below 17 px Arabic / 16
 - Touch: a short flick sometimes snapped back with CSS snapping alone (5 of 20 at 320×568). A small helper now finishes the move. After it: 120/120 swipes landed right (390×844, 320×568, 844×390).
 - Control panel `/admin/`: 25/25 with a fake GitHub API (sign-in errors, placeholder blocked, Arabic saved intact, live preview, deploy status, conflict, read-only key).
 
+- Design pass (studio light and grid, grounded bearing with desktop tilt, one entrance, plate icons, countdown digit roll, new history timeline): all builds 144/144 over http and from disk; panel 25/25; countdown 7/7. Plate icons are hidden at widths ≤ 360 px so 320×568 still fits with the longest name.
+
 ## Limits: what was NOT tested
 
 - Only the Chrome engine. Not tested in Safari (iPhone) or Firefox, and not on real devices.

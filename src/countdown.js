@@ -11,6 +11,17 @@
  */
 (function () {
   const pad = (n) => String(n).padStart(2, '0');
+  // Change a digit tile; a short roll shows the change (CSS turns it off for reduced motion).
+  function set(el, text) {
+    if (el.textContent === text) return;
+    const first = el.dataset.ready !== '1';
+    el.textContent = text;
+    el.dataset.ready = '1';
+    if (first) return;
+    el.classList.remove('roll');
+    void el.offsetWidth;
+    el.classList.add('roll');
+  }
 
   function startCountdown(box) {
     const start = Date.parse(box.dataset.start);
@@ -43,10 +54,10 @@
       const h = Math.floor((left % 86400) / 3600);
       const m = Math.floor((left % 3600) / 60);
       const s = left % 60;
-      units.d.textContent = pad(d);
-      units.h.textContent = pad(h);
-      units.m.textContent = pad(m);
-      units.s.textContent = pad(s);
+      set(units.d, pad(d));
+      set(units.h, pad(h));
+      set(units.m, pad(m));
+      set(units.s, pad(s));
       if (m !== lastMinute) {
         // Screen readers get a calm label that changes once a minute.
         lastMinute = m;

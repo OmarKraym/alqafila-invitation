@@ -74,6 +74,12 @@ const ICONS = {
   down: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   up: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 10 8 5.5 12.5 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   pin: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0C3.5 10.3 8 14.5 8 14.5Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="6.7" r="1.6" fill="currentColor"/></svg>',
+  // Plate field icons: thin line, 16px grid
+  dates: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  hours: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.8V8l2.2 1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  venue: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0C3.5 10.3 8 14.5 8 14.5Z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="6.7" r="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+  hall: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 14V6l6-4 6 4v8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 14v-4h4v4M1.5 14h13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  booth: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 14.5V2M3.5 2.5h8.5l-2 3 2 3H3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>',
 };
 
 function logo(content, { small = false } = {}) {
@@ -131,7 +137,7 @@ function plate(content, mode) {
       const extra = it.key === 'venue' ? mapLink : '';
       return (
         `<div class="plate__item plate__item--${it.key}" style="--span:${spans[i]};--span-land:${landSpans[li]};--order-land:${li}"${draftAttr(it.field)}>` +
-        `<dt>${biInline(it.field.label, 'plate__label')}</dt>${extra}` +
+        `<dt><span class="plate__icon">${ICONS[it.key] || ''}</span>${biInline(it.field.label, 'plate__label')}</dt>${extra}` +
         `<dd>${value}</dd>` +
         `</div>`
       );
@@ -239,8 +245,10 @@ function historyScreen(content, mode) {
           (m, i) => `<li class="milestone${i === 0 ? ' milestone--anchor' : ''}"${draftAttr(m)}>
         <span class="milestone__marker" aria-hidden="true"></span>
         <span class="milestone__big" dir="ltr">${esc(m.year)}</span>
-        <p class="milestone__text" lang="ar" dir="rtl">${esc(m.text.ar)}</p>
-        <p class="milestone__text milestone__text--en" lang="en" dir="ltr">${esc(m.text.en)}</p>
+        <div class="milestone__body">
+          <p class="milestone__text" lang="ar" dir="rtl">${esc(m.text.ar)}</p>
+          <p class="milestone__text milestone__text--en" lang="en" dir="ltr">${esc(m.text.en)}</p>
+        </div>
       </li>`
         )
         .join('')}

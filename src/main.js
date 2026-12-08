@@ -105,3 +105,25 @@ window.addEventListener(
   },
   { passive: true }
 );
+
+// 6. Desktop: the bearing tilts a few degrees toward the pointer.
+const bearing = document.querySelector('.bearing');
+if (bearing && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  let frame = 0;
+  window.addEventListener('pointermove', (e) => {
+    if (reduceMotion.matches || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const r = bearing.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      const dx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2)));
+      const dy = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2)));
+      bearing.style.setProperty('--tilt-y', `${(dx * 6).toFixed(2)}deg`);
+      bearing.style.setProperty('--tilt-x', `${(-dy * 4).toFixed(2)}deg`);
+    });
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => {
+    bearing.style.setProperty('--tilt-y', '0deg');
+    bearing.style.setProperty('--tilt-x', '0deg');
+  });
+}
