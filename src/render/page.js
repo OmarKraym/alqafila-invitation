@@ -159,7 +159,7 @@ function countdownHtml(content, mode) {
   const end = `${ev.dates.value.end || ev.dates.value.start}T${close || '23:59'}:00${tz}`;
   const unit = (key) =>
     `<span class="countdown__unit"><bdi class="countdown__num" dir="ltr" data-unit="${key}">00</bdi>` +
-    `<span class="countdown__label"><span lang="ar">${esc(ui.units[key].ar)}</span><span lang="en" dir="ltr">${esc(ui.units[key].en)}</span></span></span>`;
+    `<span class="countdown__label"><span lang="ar" dir="rtl">${esc(ui.units[key].ar)}</span><span lang="en" dir="ltr">${esc(ui.units[key].en)}</span></span></span>`;
   return (
     `<div class="countdown" data-countdown data-start="${esc(start)}" data-end="${esc(end)}" data-label="${esc(ui.caption.ar)} | ${esc(ui.caption.en)}" role="timer" hidden${draftAttr(ev.dates)}>` +
     `<p class="countdown__caption">${biInline(ui.caption)}</p>` +
