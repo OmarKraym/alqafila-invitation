@@ -136,7 +136,10 @@ for (const lang of ['ar', 'en']) {
           ? readFileSync(new URL(r.ics), 'utf8')
           : await (await page.request.get(r.ics)).text();
         const long = text.split('\r\n').filter((l) => Buffer.byteLength(l) > 75).length;
-        check(text.startsWith('BEGIN:VCALENDAR') && /DTSTART:\d{8}T\d{6}Z/.test(text) && !long, ctx, `invite.ics valid (${text.split('\r\n').length} lines, none over 75 bytes)`);
+        // with visiting hours: one event per day at those hours (Tripoli time); without: all-day dates
+        const daily = /DTSTART;TZID=Africa\/Tripoli:\d{8}T\d{6}/.test(text) && /RRULE:FREQ=DAILY;COUNT=\d+/.test(text) && /BEGIN:VTIMEZONE/.test(text);
+        const allDay = /DTSTART;VALUE=DATE:\d{8}/.test(text) && /DTEND;VALUE=DATE:\d{8}/.test(text);
+        check(text.startsWith('BEGIN:VCALENDAR') && (daily || allDay) && !long, ctx, `invite.ics valid, ${daily ? 'daily at visiting hours' : 'all-day'} (${text.split('\r\n').length} lines, none over 75 bytes)`);
       }
       // Language switch lands on the other language
       await page.goto(r.other);

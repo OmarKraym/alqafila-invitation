@@ -5,6 +5,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    # a draft saved from the control panel (and the images it brings) does not change the page
+    paths-ignore:
+      - 'src/content.draft.json'
+      - 'public/assets/uploads/**'
   workflow_dispatch:
 
 permissions:

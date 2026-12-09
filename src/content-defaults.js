@@ -11,7 +11,12 @@
  *  - brands: empty until the confirmed list and logos arrive
  */
 const DEFAULTS = {
+  company: {
+    // optional replacements, uploaded from the panel; empty = the files that ship with the site
+    logo: { value: '', confirmed: false },
+  },
   about: {
+    mark: { value: '', confirmed: false }, // the part shown with the year (default: the engraved bearing)
     heading: { ar: 'في خدمة الصناعة منذ {year}', en: 'Serving industry since {year}' },
     bio: {
       value: {

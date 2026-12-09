@@ -153,3 +153,15 @@ a { color: var(--bronze); }
 }
 .preview__frame iframe { border: 0; transform-origin: top left; display: block; }
 .intro { margin-bottom: 1.5rem; }
+
+/* ---- phase 05: lists, images, two save buttons ---- */
+.editor h3 { margin: 1.5rem 0 0.5rem; font-size: 1rem; }
+.rowtools { display: inline-flex; gap: 0.35rem; }
+.rowtools .btn--small { min-width: 2.5rem; }
+textarea { font: inherit; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--rule); border-radius: 0.5rem; background: #fff; resize: vertical; }
+.imagepick { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.thumb { width: 72px; height: 72px; object-fit: contain; border: 1px solid var(--rule); border-radius: 0.5rem; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+.input-error { color: var(--error); font-size: 0.9rem; min-height: 0; }
+.input-error:empty { display: none; }
+.savebar__buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.btn--quiet:disabled { opacity: 0.45; cursor: default; }

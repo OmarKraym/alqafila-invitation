@@ -47,11 +47,19 @@ function formatDates({ start, end }, lang) {
 export const times = (v) => (typeof v === 'string' ? v.match(/\b\d{1,2}:\d{2}\b/g) || [] : []).map((x) => x.padStart(5, '0'));
 
 /** Start and end of the exhibition as ISO strings with the event's UTC offset. */
+/** Opening and closing time, only when both are there and closing comes after opening. */
+export function visitHours(content, mode = 'public') {
+  const h = content.event.hours;
+  if (!isShown(h, mode)) return null;
+  const [open, close] = times(h.value);
+  return open && close && open < close ? { open, close } : null;
+}
+
 export function eventSpan(content, mode = 'public') {
   const ev = content.event;
   if (!isShown(ev.dates, mode) || !ev.dates.value?.start) return null;
   const tz = ev.timezone || '+02:00';
-  const [open = '00:00', close] = isShown(ev.hours, mode) ? times(ev.hours.value) : [];
+  const { open = '00:00', close } = visitHours(content, mode) || {};
   return {
     start: `${ev.dates.value.start}T${open}:00${tz}`,
     end: `${ev.dates.value.end || ev.dates.value.start}T${close || '23:59'}:00${tz}`,
@@ -60,6 +68,10 @@ export function eventSpan(content, mode = 'public') {
 
 /** Shared values like "B-12" or "10:00 – 18:00" stay left-to-right inside Arabic text. */
 const ltr = (v) => `<bdi dir="ltr" class="num">${esc(String(v).replace(/ ([–-]) /g, ' $1 '))}</bdi>`;
+
+/** A file path from the content (site-relative), or a full / data URL from the panel preview. */
+const assetUrl = (path, assetBase) => (/^(https?:|data:|blob:)/.test(path) ? path : assetBase + String(path).replace(/^\//, ''));
+const customImage = (field, mode) => (isShown(field, mode) && field.value ? field.value : '');
 
 const waDigits = (v) => String(v || '').replace(/\D/g, '');
 const waLink = (content, lang) => {
@@ -72,6 +84,12 @@ const waLink = (content, lang) => {
 
 const fill = (str, vars) => String(str).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
+function logo(content, { mode, assetBase, alt }) {
+  const custom = customImage(content.company.logo, mode);
+  if (custom) return `<img class="bar-logo" src="${esc(assetUrl(custom, assetBase))}" alt="${esc(alt)}" decoding="async"${draft(content.company.logo)}>`;
+  return `<picture class="bar-logo-wrap"><source media="(max-width: 359px)" srcset="${assetBase}assets/alqafila-emblem.png" width="256" height="266"><img class="bar-logo" src="${assetBase}assets/alqafila-logo.webp" width="1040" height="464" alt="${esc(alt)}" decoding="async"></picture>`;
+}
+
 function header(content, { lang, assetBase, otherLangHref, mode }) {
   const other = lang === 'ar' ? 'en' : 'ar';
   const alt = `${content.company.name.ar} — AL-QAFILA CO. (J.S.C)`;
@@ -81,7 +99,7 @@ function header(content, { lang, assetBase, otherLangHref, mode }) {
     .join('');
   return `
 <header class="bar">
-  <picture class="bar-logo-wrap"><source media="(max-width: 359px)" srcset="${assetBase}assets/alqafila-emblem.png" width="256" height="266"><img class="bar-logo" src="${assetBase}assets/alqafila-logo.webp" width="1040" height="464" alt="${esc(alt)}" decoding="async"></picture>
+  ${logo(content, { mode, assetBase, alt })}
   ${mode === 'preview' ? `<span class="draft-tag">${esc(t(content.ui.preview, lang))}</span>` : ''}
   <nav class="bar-nav" aria-label="${esc(t(content.screens.label, lang))}" data-no-drag>${tabs}</nav>
   <a class="bar-lang" href="${esc(otherLangHref)}" hreflang="${other}" lang="${other}" aria-label="${esc(content.ui.langName[other])}"><span class="lang-long">${esc(content.ui.langName[other])}</span>${other === 'en' ? '<span class="lang-short">EN</span>' : ''}</a>
@@ -160,6 +178,15 @@ function inviteScreen(content, ctx) {
 </section>`;
 }
 
+function markImage(content, { mode, lang, assetBase }) {
+  const custom = customImage(content.about.mark, mode);
+  if (custom) return `<img class="company__bearing" src="${esc(assetUrl(custom, assetBase))}" fetchpriority="low" decoding="async" alt="${esc(t(content.ui.bearingLabel, lang))}"${draft(content.about.mark)}>`;
+  return `<img class="company__bearing" src="${assetBase}assets/bearing-1200.webp"
+        srcset="${assetBase}assets/bearing-600.webp 600w, ${assetBase}assets/bearing-1200.webp 1200w, ${assetBase}assets/bearing-1800.webp 1800w"
+        sizes="(min-width: 1100px) 360px, (min-width: 700px) 300px, 52vw" width="1200" height="1200" fetchpriority="low" decoding="async"
+        alt="${esc(t(content.ui.bearingLabel, lang))}">`;
+}
+
 /** Screen 02 — the company: 1994 as the anchor, what it supplies, its history, its brands. */
 function companyScreen(content, ctx) {
   const { mode, lang, assetBase } = ctx;
@@ -172,7 +199,7 @@ function companyScreen(content, ctx) {
   let brandBlock = '';
   if (brands.length) {
     brandBlock = `<h3 class="subhead">${esc(t(a.brandsHeading, lang))}</h3><ul class="brands">${brands
-      .map((b) => `<li class="brand"${draft(b)}><img src="${esc(/^https?:/.test(b.logo) ? b.logo : assetBase + b.logo.replace(/^\//, ''))}" alt="${esc(b.name)}" loading="lazy" decoding="async"></li>`)
+      .map((b) => `<li class="brand"${draft(b)}><img src="${esc(assetUrl(b.logo, assetBase))}" alt="${esc(b.name)}" decoding="async"></li>`)
       .join('')}</ul>`;
   } else if (mode === 'preview') {
     brandBlock = `<h3 class="subhead">${esc(t(a.brandsHeading, lang))}</h3><p class="brands brands--empty" data-draft>${esc(t(a.brandsEmpty, lang))}</p>`;
@@ -187,10 +214,7 @@ function companyScreen(content, ctx) {
 <section class="screen screen--company" id="s2" aria-labelledby="s2-title">
   <div class="screen-in company">
     <figure class="company__mark">
-      <img class="company__bearing" src="${assetBase}assets/bearing-1200.webp"
-        srcset="${assetBase}assets/bearing-600.webp 600w, ${assetBase}assets/bearing-1200.webp 1200w, ${assetBase}assets/bearing-1800.webp 1800w"
-        sizes="(min-width: 1100px) 360px, (min-width: 700px) 300px, 52vw" width="1200" height="1200" fetchpriority="low" decoding="async"
-        alt="${esc(t(content.ui.bearingLabel, lang))}">
+      ${markImage(content, ctx)}
       <p class="year num" aria-hidden="true">${esc(year)}</p>
     </figure>
     <div class="company__text">
@@ -247,25 +271,40 @@ export function renderTitle(content, lang = 'ar') {
   return `${t(content.ui.pageTitle, lang)}${name}`;
 }
 
-/** iCalendar file for «أضف إلى التقويم». Returns '' when the dates are not public. */
+/**
+ * iCalendar file for «أضف إلى التقويم». Returns '' when the dates are not public.
+ * With visiting hours: one event per day at those hours (RRULE, Tripoli time), so the
+ * calendar shows three short days, not one block running through the nights.
+ * Without them: all-day events over the dates.
+ */
 export function renderIcs(content, siteUrl = '') {
-  const span = eventSpan(content, 'public');
-  if (!span) return '';
-  const utc = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const ev = content.event;
+  if (!isShown(ev.dates, 'public') || !ev.dates.value?.start) return '';
+  const start = ev.dates.value.start;
+  const end = ev.dates.value.end || start;
+  const day = (iso) => iso.replace(/-/g, '');
+  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
+  const hours = visitHours(content, 'public');
+  const utc = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const name = ev.name.confirmed ? ev.name.value.ar : content.hero.headlineWithoutName.ar;
   const place = [ev.venue.confirmed && ev.venue.value.ar, ev.hall.confirmed && `قاعة ${ev.hall.value}`, ev.booth.confirmed && `جناح ${ev.booth.value}`].filter(Boolean).join(' – ');
-  const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
+  const icsText = (v) => String(v).replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
+  const TZ = 'Africa/Tripoli';
+  const hms = (t) => `${t.replace(':', '')}00`;
+  const when = hours
+    ? [`DTSTART;TZID=${TZ}:${day(start)}T${hms(hours.open)}`, `DTEND;TZID=${TZ}:${day(start)}T${hms(hours.close)}`, days > 1 && `RRULE:FREQ=DAILY;COUNT=${days}`]
+    : [`DTSTART;VALUE=DATE:${day(start)}`, `DTEND;VALUE=DATE:${day(new Date(Date.parse(`${end}T00:00:00Z`) + 86400000).toISOString().slice(0, 10))}`];
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Al-Qafila//Exhibition invitation//AR',
     'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    ...(hours ? ['BEGIN:VTIMEZONE', `TZID:${TZ}`, 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0200', 'TZNAME:EET', 'END:STANDARD', 'END:VTIMEZONE'] : []),
     'BEGIN:VEVENT',
-    `UID:alqafila-${ev.dates.value.start}@omarkraym.github.io`,
-    `DTSTAMP:${utc(new Date().toISOString())}`,
-    `DTSTART:${utc(span.start)}`,
-    `DTEND:${utc(span.end)}`,
+    `UID:alqafila-${start}@omarkraym.github.io`,
+    `DTSTAMP:${utc(new Date())}`,
+    ...when,
     `SUMMARY:${icsText(`${content.company.name.ar} — ${name}`)}`,
     place && `LOCATION:${icsText(place)}`,
     `DESCRIPTION:${icsText([content.company.name.en, ev.booth.confirmed ? `Booth ${ev.booth.value}` : '', siteUrl].filter(Boolean).join(' — '))}`,

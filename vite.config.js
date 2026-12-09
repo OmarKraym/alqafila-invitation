@@ -90,9 +90,36 @@ function openableFromDisk() {
   };
 }
 
+/**
+ * Content-Security-Policy for the control panel (build only: the dev server needs inline scripts).
+ * It talks to api.github.com only, shows the site itself in its preview frame, and runs no inline script.
+ */
+function adminCsp() {
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    'connect-src https://api.github.com',
+    "frame-src 'self'",
+    "base-uri 'self'",
+    "form-action 'none'",
+    "object-src 'none'",
+  ].join('; ');
+  return {
+    name: 'alqafila-admin-csp',
+    apply: 'build',
+    transformIndexHtml(html, ctx) {
+      if (!isAdminPage(ctx.filename)) return html;
+      return html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">`);
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [invitationHtml(), openableFromDisk()],
+  plugins: [invitationHtml(), openableFromDisk(), adminCsp()],
   build: {
     target: 'es2020',
     assetsInlineLimit: 0,
