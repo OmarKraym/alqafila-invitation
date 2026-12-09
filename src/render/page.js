@@ -127,33 +127,50 @@ function countdown(content, mode, lang) {
   );
 }
 
-/** Screen 01 — the invitation: what, when, where, and how to book. */
+/** "/ 01 ──── text": the screen's number, a rule, a short label (design-reference-03). */
+const label = (n, text) =>
+  `<p class="label"><bdi class="label__num num" dir="ltr">/ ${String(n).padStart(2, '0')}</bdi><span class="label__rule" aria-hidden="true"></span><span>${esc(text)}</span></p>`;
+
+/** A display heading whose last part is set in grey, like the reference ("…THE WORLD"). */
+const display = (tag, id, main, muted, attrs = '') =>
+  `<${tag} class="display" id="${id}" tabindex="-1"${attrs}>${esc(main)}${muted ? ` <span class="display__muted">${esc(muted)}</span>` : ''}</${tag}>`;
+
+const ARROW = svg('<path d="M7 17 17 7M9 7h8v8"/>');
+
+/** Screen 01 — the invitation: the name as a large heading, the visit in a dark figures panel, two actions. */
 function inviteScreen(content, ctx) {
   const { mode, lang, assetBase } = ctx;
   const ev = content.event;
   const name = isShown(ev.name, mode) ? t(ev.name.value, lang) : '';
-  const title = name
-    ? `<p class="kicker">${esc(t(content.hero.headline, lang))}</p><h1 class="title" id="s1-title" tabindex="-1"${draft(ev.name)}>${esc(name)}</h1>`
-    : `<h1 class="title" id="s1-title" tabindex="-1">${esc(t(content.hero.headlineWithoutName, lang))}</h1>`;
+  // grey line: the part of the name after " - " (often the city), otherwise the confirmed venue
+  let main = name || t(content.hero.headlineWithoutName, lang);
+  let muted = '';
+  const cut = main.search(/\s[-–—]\s/);
+  if (name && cut > 0) {
+    muted = main.slice(cut).replace(/^\s[-–—]\s/, '');
+    main = main.slice(0, cut);
+  } else if (name && isShown(ev.venue, mode)) {
+    muted = t(ev.venue.value, lang);
+  }
   const vp = content.hero.valueProp;
   const lead = isShown(vp, mode) ? `<p class="lead"${draft(vp)}>${esc(t(vp.value, lang))}</p>` : '';
 
   const wa = content.contact.whatsapp;
   const span = eventSpan(content, mode);
   const actions = [
-    isShown(wa, mode) && `<a class="btn btn--primary" href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(wa)}>${ICONS.whatsapp}${esc(t(content.ui.ctaBook, lang))}</a>`,
-    span && `<a class="btn btn--secondary" href="${assetBase}invite.ics" download="alqafila-invitation.ics" aria-label="${esc(t(content.ui.ctaCalendar, lang))}">${ICONS.calendar}<span class="btn__long">${esc(t(content.ui.ctaCalendar, lang))}</span><span class="btn__short">${esc(t(content.screens.calendarShort, lang))}</span></a>`,
+    isShown(wa, mode) && `<a class="btn btn--primary" href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(wa)}>${ICONS.whatsapp}<span>${esc(t(content.ui.ctaBook, lang))}</span><span class="btn__arrow">${ARROW}</span></a>`,
+    span && `<a class="btn btn--ghost" href="${assetBase}invite.ics" download="alqafila-invitation.ics" aria-label="${esc(t(content.ui.ctaCalendar, lang))}"><span class="btn__ring">${ICONS.calendar}</span><span class="btn__long">${esc(t(content.ui.ctaCalendar, lang))}</span><span class="btn__short">${esc(t(content.screens.calendarShort, lang))}</span></a>`,
   ].filter(Boolean);
 
-  // the visit sheet: laid out like the title block of a drawing
-  const cells = [];
-  if (isShown(ev.dates, mode)) cells.push(['dates', t(ev.dates.label, lang), `<span${draft(ev.dates)}>${esc(formatDates(ev.dates.value, lang))}</span>`]);
-  if (isShown(ev.hours, mode)) cells.push(['hours', t(ev.hours.label, lang), `<span${draft(ev.hours)}>${ltr(ev.hours.value)}</span>`]);
+  // the visit as figures: value large, label small, a rule between (the reference's stats column)
+  const stats = [];
+  if (isShown(ev.dates, mode)) stats.push(['dates', t(ev.dates.label, lang), `<span${draft(ev.dates)}>${esc(formatDates(ev.dates.value, lang))}</span>`]);
+  if (isShown(ev.hours, mode)) stats.push(['hours', t(ev.hours.label, lang), `<span${draft(ev.hours)}>${ltr(ev.hours.value)}</span>`]);
   if (isShown(ev.venue, mode)) {
     const map = isShown(ev.mapUrl, mode) && ev.mapUrl.value
-      ? `<a class="map" href="${esc(ev.mapUrl.value)}" target="_blank" rel="noopener noreferrer"${draft(ev.mapUrl)}>${ICONS.map}${esc(t(content.ui.viewMap, lang))}</a>`
+      ? `<a class="map" href="${esc(ev.mapUrl.value)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t(content.ui.viewMap, lang))}"${draft(ev.mapUrl)}><span class="map__text">${esc(t(content.ui.viewMap, lang))}</span><span class="map__arrow">${ARROW}</span></a>`
       : '';
-    cells.push(['venue', t(ev.venue.label, lang), `<span${draft(ev.venue)}>${esc(t(ev.venue.value, lang))}</span>${map}`]);
+    stats.push(['venue', t(ev.venue.label, lang), `<span${draft(ev.venue)}>${esc(t(ev.venue.value, lang))}</span>${map}`]);
   }
   const hall = isShown(ev.hall, mode) ? ev.hall : null;
   const booth = isShown(ev.booth, mode) ? ev.booth : null;
@@ -162,74 +179,78 @@ function inviteScreen(content, ctx) {
       hall && `<span${draft(hall)}>${esc(t(hall.label, lang))} ${ltr(hall.value)}</span>`,
       booth && `<span${draft(booth)}>${esc(t(booth.label, lang))} ${ltr(booth.value)}</span>`,
     ].filter(Boolean);
-    cells.push(['booth', t(content.ui.hallBooth, lang), parts.join('<span class="sheet__sep" aria-hidden="true">·</span>')]);
+    stats.push(['booth', t(content.ui.hallBooth, lang), parts.join('<span class="stat__sep" aria-hidden="true">·</span>')]);
   }
-  const sheet = cells.length
-    ? `<dl class="sheet">${cells.map(([k, label, value]) => `<div class="sheet__cell sheet__cell--${k}"><dt class="sheet__label">${ICONS[k]}${esc(label)}</dt><dd class="sheet__value">${value}</dd></div>`).join('')}</dl>`
+  const statList = stats.length
+    ? `<dl class="stats">${stats.map(([k, lab, value]) => `<div class="stat stat--${k}"><dd class="stat__value">${value}</dd><dt class="stat__label">${esc(lab)}</dt></div>`).join('')}</dl>`
     : '';
 
   return `
 <section class="screen screen--invite" id="s1" aria-labelledby="s1-title">
   <div class="screen-in invite">
     <div class="invite__intro">
-      ${title}
+      ${label(1, t(content.hero.headline, lang))}
+      ${display('h1', 's1-title', main, muted, name ? draft(ev.name) : '')}
       ${lead}
+      ${actions.length ? `<div class="actions">${actions.join('')}</div>` : ''}
     </div>
-    <div class="invite__facts">
-      ${sheet}
+    <div class="panel invite__panel">
+      <p class="panel__label">${esc(t(content.ui.detailsHeading, lang))}</p>
+      ${statList}
       ${countdown(content, mode, lang)}
     </div>
-    ${actions.length ? `<div class="actions">${actions.join('')}</div>` : ''}
   </div>
 </section>`;
 }
 
-function markImage(content, { mode, lang, assetBase }) {
-  const custom = customImage(content.about.mark, mode);
-  if (custom) return `<img class="company__bearing" src="${esc(assetUrl(custom, assetBase))}" fetchpriority="low" decoding="async" alt="${esc(t(content.ui.bearingLabel, lang))}"${draft(content.about.mark)}>`;
-  return `<img class="company__bearing" src="${assetBase}assets/bearing-1200.webp"
-        srcset="${assetBase}assets/bearing-600.webp 600w, ${assetBase}assets/bearing-1200.webp 1200w, ${assetBase}assets/bearing-1800.webp 1800w"
-        sizes="(min-width: 1100px) 360px, (min-width: 700px) 300px, 52vw" width="1200" height="1200" fetchpriority="low" decoding="async"
-        alt="${esc(t(content.ui.bearingLabel, lang))}">`;
-}
-
-/** Screen 02 — the company: 1994 as the anchor, what it supplies, its history, its brands. */
+/** Screen 02 — the company: since 1994 as the heading, what it supplies as numbered cards, its history, its brands. */
 function companyScreen(content, ctx) {
   const { mode, lang, assetBase } = ctx;
   const a = content.about;
   const year = content.company.founded;
+  const head = fill(t(a.heading, lang), { year });
+  const muted = /\{year\}/.test(t(a.heading, lang)) ? '' : fill(t(a.headingMuted, lang), { year });
   const bio = isShown(a.bio, mode) ? `<p class="lead"${draft(a.bio)}>${esc(t(a.bio.value, lang))}</p>` : '';
   const fields = a.fields.filter((f) => isShown(f, mode));
   const ms = (content.history?.milestones || []).filter((m) => isShown(m, mode));
   const brands = a.brands.filter((b) => isShown(b, mode) && b.logo);
   let brandBlock = '';
   if (brands.length) {
-    brandBlock = `<h3 class="subhead">${esc(t(a.brandsHeading, lang))}</h3><ul class="brands">${brands
+    brandBlock = `<div class="company__brands"><h3 class="minor">${esc(t(a.brandsHeading, lang))}</h3><ul class="brands">${brands
       .map((b) => `<li class="brand"${draft(b)}><img src="${esc(assetUrl(b.logo, assetBase))}" alt="${esc(b.name)}" decoding="async"></li>`)
-      .join('')}</ul>`;
+      .join('')}</ul></div>`;
   } else if (mode === 'preview') {
-    brandBlock = `<h3 class="subhead">${esc(t(a.brandsHeading, lang))}</h3><p class="brands brands--empty" data-draft>${esc(t(a.brandsEmpty, lang))}</p>`;
+    brandBlock = `<div class="company__brands"><h3 class="minor">${esc(t(a.brandsHeading, lang))}</h3><p class="brands brands--empty" data-draft>${esc(t(a.brandsEmpty, lang))}</p></div>`;
   }
   const c = content.contact;
   const links = [];
-  if (isShown(c.whatsapp, mode)) links.push(`<a href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(c.whatsapp)}>${ICONS.whatsapp}<span>${esc(t(content.ui.footerWhatsapp, lang))}</span> ${ltr('+' + waDigits(c.whatsapp.value))}</a>`);
+  // WhatsApp is the orange block below; these are the other ways to reach the company
   if (isShown(c.website, mode)) links.push(`<a href="${esc(c.website.value)}" target="_blank" rel="noopener noreferrer"${draft(c.website)}>${ICONS.globe}<span>${esc(t(content.ui.footerWebsite, lang))}</span> ${ltr(String(c.website.value).replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>`);
   if (isShown(c.email, mode)) links.push(`<a href="mailto:${esc(c.email.value)}"${draft(c.email)}>${ICONS.mail}<span>${esc(t(content.ui.footerEmail, lang))}</span> ${ltr(c.email.value)}</a>`);
+
+  const cards = fields.length
+    ? `<h3 class="sr-only">${esc(t(a.fieldsHeading, lang))}</h3><ul class="cards">${fields
+        .map((f, i) => `<li class="card"${draft(f)}><span class="card__num num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span class="card__plus" aria-hidden="true"></span><span class="card__title">${esc(t(f.text, lang))}</span><span class="card__icon" aria-hidden="true">${ICONS[f.key] || ICONS.field}</span></li>`)
+        .join('')}</ul>`
+    : '';
+  const timeline = ms.length
+    ? `<h3 class="sr-only">${esc(t(content.history.heading, lang))}</h3><ol class="timeline">${ms.map((m) => `<li${draft(m)}><span class="timeline__year num">${esc(m.year)}</span><span class="timeline__text">${esc(t(m.text, lang))}</span></li>`).join('')}</ol>`
+    : '';
 
   return `
 <section class="screen screen--company" id="s2" aria-labelledby="s2-title">
   <div class="screen-in company">
-    <figure class="company__mark">
-      ${markImage(content, ctx)}
-      <p class="year num" aria-hidden="true">${esc(year)}</p>
-    </figure>
-    <div class="company__text">
-      <h2 class="title" id="s2-title" tabindex="-1">${esc(fill(t(a.heading, lang), { year }))}</h2>
+    <div class="company__intro">
+      ${label(2, fill(t(content.screens.tabs[1], lang), { year }))}
+      ${display('h2', 's2-title', head, muted)}
       ${bio}
-      ${fields.length ? `<h3 class="subhead">${esc(t(a.fieldsHeading, lang))}</h3><ul class="fields">${fields.map((f) => `<li${draft(f)}><span class="fields__icon" aria-hidden="true">${ICONS[f.key] || ICONS.field}</span><span>${esc(t(f.text, lang))}</span></li>`).join('')}</ul>` : ''}
-      ${ms.length ? `<h3 class="subhead">${esc(t(content.history.heading, lang))}</h3><ol class="timeline">${ms.map((m) => `<li${draft(m)}><span class="timeline__year num">${esc(m.year)}</span><span class="timeline__text">${esc(t(m.text, lang))}</span></li>`).join('')}</ol>` : ''}
-      ${brandBlock}
+      ${timeline}
       ${links.length ? `<p class="contact">${links.join('')}</p>` : ''}
+    </div>
+    <div class="company__cards">
+      ${cards}
+      ${brandBlock}
+      ${isShown(c.whatsapp, mode) ? `<a class="cta" href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(c.whatsapp)}><span>${esc(t(content.ui.ctaBook, lang))}</span><span class="cta__ring" aria-hidden="true">${ARROW.replace('M7 17 17 7M9 7h8v8', 'M5 12h14M13 6l6 6-6 6')}</span></a>` : ''}
     </div>
   </div>
 </section>`;
@@ -248,7 +269,8 @@ function drive(content, { lang }) {
   <div class="belt-hit" title="${esc(t(sc.driveHint, lang))}"></div>
 </div>
 <p class="sr-only" id="announce" aria-live="polite" data-template="${esc(t(sc.position, lang))}"></p>
-<pre class="hud" id="hud" hidden></pre>`;
+<pre class="hud" id="hud" hidden></pre>
+<p class="cue" aria-hidden="true">${t(sc.cue, lang).split(' ').map((w) => `<span>${esc(w)}</span>`).join('')}<span class="cue__line"></span></p>`;
 }
 
 /* ------------------------------------------------------------------ page */

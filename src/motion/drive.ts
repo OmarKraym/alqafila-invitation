@@ -42,7 +42,7 @@ export interface Layout {
 export function computeLayout(W: number, H: number, dir: 1 | -1, safeBottom = 0): Layout {
   const short = Math.min(W, H);
   // landscape: a column on the left; portrait: a band at the bottom, kept under ~30 % of the height
-  const flangePx = W > H ? Math.max(96, Math.min(short * 0.3, 320)) : Math.max(H < 600 ? 46 : 56, Math.min(short * 0.28, H * 0.105, 320));
+  const flangePx = W > H ? Math.max(96, Math.min(short * 0.3, 320)) : Math.max(H < 600 ? 46 : 52, Math.min(short * 0.28, H < 700 ? H * 0.09 : H * 0.105, 320));
   const k = flangePx / FLANGE;
   const cx = flangePx * 0.42;
   const cy = H - safeBottom - Math.max(10, H * 0.02) - (LAND + BELT_BACK) * k;

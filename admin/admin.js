@@ -451,7 +451,7 @@ function renderEditor() {
         el('section', {},
           el('h2', {}, '3. الصور'),
           imageField({ id: 'logo', title: 'شعار الشركة', hint: 'اتركه فارغاً لاستعمال الشعار الحالي. لا يُعكس الشعار حسب اللغة.', f: data.company.logo, kind: 'logo', defaultLabel: 'العودة للشعار الحالي' }),
-          imageField({ id: 'mark', title: 'صورة القطعة بجانب سنة التأسيس', hint: 'اتركها فارغة لاستعمال المدحرجة المحفور عليها 1994. يُفضّل خلفية شفافة (PNG أو WebP).', f: a.mark, kind: 'mark', defaultLabel: 'العودة للمدحرجة' })),
+          ),
         el('div', { class: 'savebar', role: 'region', 'aria-label': 'الحفظ والنشر' },
           el('p', { class: 'savebar__status', id: 'status', 'aria-live': 'polite' }),
           el('div', { class: 'savebar__buttons' },

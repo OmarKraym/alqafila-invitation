@@ -16,8 +16,9 @@ const DEFAULTS = {
     logo: { value: '', confirmed: false },
   },
   about: {
-    mark: { value: '', confirmed: false }, // the part shown with the year (default: the engraved bearing)
-    heading: { ar: 'في خدمة الصناعة منذ {year}', en: 'Serving industry since {year}' },
+    mark: { value: '', confirmed: false }, // kept for old content; the year block is no longer shown
+    heading: { ar: 'في خدمة الصناعة', en: 'Serving industry' },
+    headingMuted: { ar: 'منذ {year}', en: 'since {year}' }, // the grey second line
     bio: {
       value: {
         ar: '[مثال] نبذة قصيرة عن الشركة في سطرين أو ثلاثة. تُكتب وتؤكَّد من لوحة التحكم.',
@@ -45,6 +46,7 @@ const DEFAULTS = {
     prev: { ar: 'القسم السابق', en: 'Previous section' },
     next: { ar: 'القسم التالي', en: 'Next section' },
     position: { ar: 'القسم {n} من {total}', en: 'Section {n} of {total}' },
+    cue: { ar: 'اسحب السير', en: 'Drag the belt' }, // stacked words beside the drive (desktop)
     calendarShort: { ar: 'التقويم', en: 'Calendar' }, // the calendar button on narrow phones
     driveHint: { ar: 'اسحب السير أو أدر البكرة للتنقل', en: 'Drag the belt or turn the pulley to move between sections' },
   },
