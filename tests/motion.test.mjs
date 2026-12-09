@@ -1,5 +1,5 @@
 /**
- * Mechanical prototype test (phase 03): real gestures in Chrome.
+ * Mechanical drive test: real gestures in Chrome on the Arabic and English pages.
  *
  *   npm run build && node tests/motion.test.mjs
  *   SHOTS=dir node tests/motion.test.mjs     (screenshots per size and language)
@@ -17,7 +17,8 @@ const SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const server = await preview({ preview: { port: 4191, strictPort: false }, build: { outDir: process.env.OUT_DIR || 'dist' } });
-const base = `${server.resolvedUrls.local[0]}prototype/`;
+const root = server.resolvedUrls.local[0];
+const urlFor = (lang, hash = '') => `${root}${lang === 'en' ? 'en/' : ''}${hash}`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 
 const results = [];
@@ -39,7 +40,7 @@ async function open(w, h, lang, { reduced = false, hash = '' } = {}) {
   page.on('response', (r) => r.status() >= 400 && !/favicon/.test(r.url()) && errors.push(`${r.status()} ${r.url()}`));
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
   await page.addInitScript(RAF_COUNTER);
-  await page.goto(`${base}?lang=${lang}${hash}`);
+  await page.goto(urlFor(lang, hash));
   await page.waitForFunction(() => window.__drive && document.fonts.status === 'loaded');
   await page.waitForFunction(() => [...document.images].every((i) => i.complete));
   const cdp = await ctx.newCDPSession(page);

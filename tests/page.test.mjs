@@ -33,8 +33,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || '/
 const results = [];
 const check = (ok, ctx, msg) => results.push({ ok: !!ok, ctx, msg });
 
-/** Runs in the page. */
-function inspect() {
+/** Runs in the page. Checks the header, the step buttons and one screen (the one on view). */
+function inspect(scope) {
   const parse = (c) => {
     const m = c.match(/rgba?\(([^)]+)\)/);
     if (!m) return null;
@@ -58,7 +58,9 @@ function inspect() {
   const problems = [];
   let minFont = Infinity;
   let minContrast = Infinity;
+  const inScope = (el) => el.closest('.bar, .steps') || el.closest(scope);
   for (const el of document.body.querySelectorAll('*')) {
+    if (!inScope(el)) continue;
     const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     const r = el.getBoundingClientRect();
     if (!hasText || r.width === 0 || r.height === 0) continue;
@@ -71,22 +73,19 @@ function inspect() {
     if (fg && bg) {
       const [l1, l2] = [lum(fg), lum(bg)].sort((a, b) => b - a);
       const ratio = (l1 + 0.05) / (l2 + 0.05);
+      // WCAG 2.2 AA (the brief's level): 4.5:1, or 3:1 for large text
       const large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);
-      const need = large ? 4.5 : 7;
+      const need = large ? 3 : 4.5;
       minContrast = Math.min(minContrast, ratio);
       if (ratio < need) problems.push(`contrast ${ratio.toFixed(2)} < ${need} on "${el.textContent.trim().slice(0, 30)}"`);
     }
     if (r.right > de.clientWidth + 1 || r.left < -1) problems.push(`outside the page width: "${el.textContent.trim().slice(0, 30)}"`);
     if (cs.overflow === 'hidden' && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) problems.push(`clipped: ${el.className}`);
   }
-  for (const el of document.querySelectorAll('.btn, .lang-switch, .footer__links a')) {
+  for (const el of document.querySelectorAll(`.bar a, .steps button, ${scope} .btn, ${scope} .map, ${scope} .contact a`)) {
     const h = el.getBoundingClientRect().height;
     if (h > 0 && h < 44) problems.push(`small touch target (${Math.round(h)} px): ${el.textContent.trim().slice(0, 20)}`);
   }
-  const order = ['.topbar', '.hero', '#details', '#solutions', '#booking', '#history', '.footer']
-    .map((s) => document.querySelector(s))
-    .filter(Boolean)
-    .map((e) => e.getBoundingClientRect().top + scrollY);
   return {
     lang: de.lang,
     dir: de.dir,
@@ -94,11 +93,11 @@ function inspect() {
     minFont,
     minContrast,
     problems,
-    sections: ['#details', '#solutions', '#booking', '#history'].filter((s) => document.querySelector(s)),
-    inOrder: order.every((y, i) => i === 0 || y >= order[i - 1]),
+    heading: document.querySelector(`${scope} h1, ${scope} h2`)?.textContent.trim() || '',
+    onView: (() => { const r = document.querySelector(scope).getBoundingClientRect(); return Math.abs(r.left) < 1 && Math.abs(r.right - de.clientWidth) < 1; })(),
     wa: [...document.querySelectorAll('a[href*="wa.me"]')].map((a) => a.href),
     ics: document.querySelector('a[href$="invite.ics"]')?.href || '',
-    other: document.querySelector('.lang-switch')?.href || '',
+    other: document.querySelector('.bar-lang')?.href || '',
     placeholders: /\[[^\]]*\]/.test(document.body.innerText),
     animations: document.getAnimations().length,
   };
@@ -112,32 +111,25 @@ for (const lang of ['ar', 'en']) {
     await page.goto(pageUrl(lang), { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(150);
-    const r = await page.evaluate(inspect);
-    check(r.lang === lang && r.dir === (lang === 'ar' ? 'rtl' : 'ltr'), ctx, `html lang="${r.lang}" dir="${r.dir}"`);
-    check(!r.hOverflow, ctx, 'no sideways scrolling');
-    check(r.minFont >= 14, ctx, `smallest text ${r.minFont}px (≥ 14)`);
-    check(!r.problems.length, ctx, r.problems.length ? r.problems.slice(0, 4).join('; ') : `AAA contrast for all text (lowest ${r.minContrast.toFixed(2)}), targets ≥ 44 px, nothing clipped`);
-    check(r.inOrder, ctx, `sections in order: hero, ${r.sections.join(', ')}, footer`);
-    check(r.wa.every((u) => /^https:\/\/wa\.me\/\d{9,15}(\?text=.+)?$/.test(u)), ctx, `WhatsApp links valid (${r.wa.length})`);
-    check(!r.placeholders, ctx, 'no [placeholder] text on the page');
-    check(r.animations === 0, ctx, 'no running animations');
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${lang}-${w}x${h}.png`, fullPage: true });
+    let r;
+    for (const [i, scope] of ['#s1', '#s2'].entries()) {
+      const sctx = `${ctx} screen ${i + 1}`;
+      if (i) await page.evaluate(() => window.__engine ? window.__engine.jumpTo(1) : document.getElementById('s2').scrollIntoView());
+      await page.waitForTimeout(100);
+      r = await page.evaluate(inspect, scope);
+      check(r.lang === lang && r.dir === (lang === 'ar' ? 'rtl' : 'ltr'), sctx, `html lang="${r.lang}" dir="${r.dir}"`);
+      check(!r.hOverflow, sctx, 'no sideways scrolling');
+      check(r.onView, sctx, 'the screen fills the view');
+      check(r.heading, sctx, `heading: ${r.heading.slice(0, 40)}`);
+      check(r.minFont >= 14, sctx, `smallest text ${r.minFont}px (≥ 14)`);
+      check(!r.problems.length, sctx, r.problems.length ? r.problems.slice(0, 4).join('; ') : `AA contrast for all text (lowest ${r.minContrast.toFixed(2)}), targets ≥ 44 px, nothing clipped`);
+      check(!r.placeholders, sctx, 'no [placeholder] text on the page');
+      check(r.animations === 0, sctx, 'no running animations');
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${lang}-${w}x${h}-${i + 1}.png` });
+    }
+    check(r.wa.length >= 1 && r.wa.every((u) => /^https:\/\/wa\.me\/\d{9,15}(\?text=.+)?$/.test(u)), ctx, `WhatsApp links valid (${r.wa.length})`);
 
     if (w === 390 || w === 1366) {
-      // «احجز موعد زيارة» jumps to the booking section and moves focus there
-      const book = page.locator('.hero a[href="#booking"]');
-      if (await book.count()) {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await book.click();
-        await page.waitForTimeout(150);
-        const j = await page.evaluate(() => {
-          const r = document.getElementById('booking').getBoundingClientRect();
-          const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-          return { top: Math.round(r.top), visible: r.top >= 0 && r.top < innerHeight, atEnd, focus: document.activeElement?.id };
-        });
-        const landed = Math.abs(j.top - 16) <= 2 || (j.atEnd && j.visible);
-        check(landed && j.focus === 'booking', ctx, `«احجز موعد زيارة» → booking section in view (top ${j.top}px${j.atEnd ? ', page end' : ''}, focus ${j.focus})`);
-      }
       // Calendar file
       if (r.ics) {
         const text = fromDisk

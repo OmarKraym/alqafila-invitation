@@ -8,6 +8,8 @@
  *   lang 'ar' | 'en'
  */
 
+import { withDefaults } from '../content-defaults.js';
+
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -68,16 +70,21 @@ const waLink = (content, lang) => {
 
 /* ------------------------------------------------------------------ blocks */
 
-function topbar(content, { lang, assetBase, otherLangHref, mode }) {
+const fill = (str, vars) => String(str).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+
+function header(content, { lang, assetBase, otherLangHref, mode }) {
   const other = lang === 'ar' ? 'en' : 'ar';
   const alt = `${content.company.name.ar} — AL-QAFILA CO. (J.S.C)`;
+  const year = content.company.founded;
+  const tabs = content.screens.tabs
+    .map((tab, i) => `<a class="bar-tab" href="#s${i + 1}" data-go="${i}"${i === 0 ? ' aria-current="true"' : ''}>${esc(fill(t(tab, lang), { year }))}</a>`)
+    .join('');
   return `
-<header class="topbar">
-  <div class="wrap topbar__in">
-    <img class="logo" src="${assetBase}assets/alqafila-logo.webp" width="1040" height="464" alt="${esc(alt)}" decoding="async">
-    ${mode === 'preview' ? `<span class="draft-tag">${lang === 'ar' ? 'معاينة' : 'Preview'}</span>` : ''}
-    <a class="lang-switch" href="${esc(otherLangHref)}" hreflang="${other}" lang="${other}">${esc(content.ui.langName[other])}</a>
-  </div>
+<header class="bar">
+  <picture class="bar-logo-wrap"><source media="(max-width: 359px)" srcset="${assetBase}assets/alqafila-emblem.png" width="256" height="266"><img class="bar-logo" src="${assetBase}assets/alqafila-logo.webp" width="1040" height="464" alt="${esc(alt)}" decoding="async"></picture>
+  ${mode === 'preview' ? `<span class="draft-tag">${esc(t(content.ui.preview, lang))}</span>` : ''}
+  <nav class="bar-nav" aria-label="${esc(t(content.screens.label, lang))}" data-no-drag>${tabs}</nav>
+  <a class="bar-lang" href="${esc(otherLangHref)}" hreflang="${other}" lang="${other}" aria-label="${esc(content.ui.langName[other])}"><span class="lang-long">${esc(content.ui.langName[other])}</span>${other === 'en' ? '<span class="lang-short">EN</span>' : ''}</a>
 </header>`;
 }
 
@@ -96,160 +103,144 @@ function countdown(content, mode, lang) {
   );
 }
 
-function hero(content, ctx) {
+/** Screen 01 — the invitation: what, when, where, and how to book. */
+function inviteScreen(content, ctx) {
   const { mode, lang, assetBase } = ctx;
   const ev = content.event;
-  const h = content.hero;
   const name = isShown(ev.name, mode) ? t(ev.name.value, lang) : '';
   const title = name
-    ? `${esc(t(h.headline, lang))} <span class="hero__expo"${draft(ev.name)}>${esc(name)}</span>`
-    : esc(t(h.headlineWithoutName, lang));
-  const value = isShown(h.valueProp, mode) ? `<p class="hero__value"${draft(h.valueProp)}>${esc(t(h.valueProp.value, lang))}</p>` : '';
-  const canBook = isShown(content.contact.whatsapp, mode);
+    ? `<p class="kicker">${esc(t(content.hero.headline, lang))}</p><h1 class="title" id="s1-title" tabindex="-1"${draft(ev.name)}>${esc(name)}</h1>`
+    : `<h1 class="title" id="s1-title" tabindex="-1">${esc(t(content.hero.headlineWithoutName, lang))}</h1>`;
+  const vp = content.hero.valueProp;
+  const lead = isShown(vp, mode) ? `<p class="lead"${draft(vp)}>${esc(t(vp.value, lang))}</p>` : '';
+
+  const wa = content.contact.whatsapp;
   const span = eventSpan(content, mode);
-  // English page: the same bearing rendered turned the other way (a true mirror
-  // would reverse the engraved lettering, so it is rendered, not flipped).
-  const img = lang === 'en' ? 'bearing-en' : 'bearing';
   const actions = [
-    canBook && `<a class="btn btn--primary" href="#booking">${esc(t(content.ui.ctaBook, lang))}${ICONS.arrowDown}</a>`,
+    isShown(wa, mode) && `<a class="btn btn--primary" href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(wa)}>${ICONS.whatsapp}${esc(t(content.ui.ctaBook, lang))}</a>`,
     span && `<a class="btn btn--secondary" href="${assetBase}invite.ics" download="alqafila-invitation.ics">${ICONS.calendar}${esc(t(content.ui.ctaCalendar, lang))}</a>`,
   ].filter(Boolean);
-  return `
-<section class="hero" aria-labelledby="hero-title">
-  <div class="wrap hero__grid">
-    <div class="hero__text">
-      <h1 class="hero__title" id="hero-title">${title}</h1>
-      ${value}
-      ${actions.length ? `<div class="hero__actions">${actions.join('')}</div>` : ''}
-      ${countdown(content, mode, lang)}
-    </div>
-    <figure class="hero__media">
-      <img src="${assetBase}assets/${img}-1200.webp"
-        srcset="${assetBase}assets/${img}-600.webp 600w, ${assetBase}assets/${img}-1200.webp 1200w, ${assetBase}assets/${img}-1800.webp 1800w"
-        sizes="(min-width: 900px) 440px, 80vw" width="1200" height="1200" fetchpriority="high"
-        alt="${esc(t(content.ui.bearingLabel, lang))}">
-    </figure>
-  </div>
-</section>`;
-}
 
-function details(content, { mode, lang }) {
-  const ev = content.event;
-  const cards = [];
+  // the visit sheet: laid out like the title block of a drawing
+  const cells = [];
+  if (isShown(ev.dates, mode)) cells.push(['dates', t(ev.dates.label, lang), `<span${draft(ev.dates)}>${esc(formatDates(ev.dates.value, lang))}</span>`]);
+  if (isShown(ev.hours, mode)) cells.push(['hours', t(ev.hours.label, lang), `<span${draft(ev.hours)}>${ltr(ev.hours.value)}</span>`]);
   if (isShown(ev.venue, mode)) {
     const map = isShown(ev.mapUrl, mode) && ev.mapUrl.value
-      ? `<a class="fact__link" href="${esc(ev.mapUrl.value)}" target="_blank" rel="noopener noreferrer"${draft(ev.mapUrl)}>${ICONS.map}${esc(t(content.ui.viewMap, lang))}</a>`
+      ? `<a class="map" href="${esc(ev.mapUrl.value)}" target="_blank" rel="noopener noreferrer"${draft(ev.mapUrl)}>${ICONS.map}${esc(t(content.ui.viewMap, lang))}</a>`
       : '';
-    cards.push(['venue', t(ev.venue.label, lang), `<span${draft(ev.venue)}>${esc(t(ev.venue.value, lang))}</span>${map}`]);
+    cells.push(['venue', t(ev.venue.label, lang), `<span${draft(ev.venue)}>${esc(t(ev.venue.value, lang))}</span>${map}`]);
   }
   const hall = isShown(ev.hall, mode) ? ev.hall : null;
   const booth = isShown(ev.booth, mode) ? ev.booth : null;
   if (hall || booth) {
     const parts = [
       hall && `<span${draft(hall)}>${esc(t(hall.label, lang))} ${ltr(hall.value)}</span>`,
-      booth && `<span class="fact__booth"${draft(booth)}>${esc(t(booth.label, lang))} ${ltr(booth.value)}</span>`,
+      booth && `<span${draft(booth)}>${esc(t(booth.label, lang))} ${ltr(booth.value)}</span>`,
     ].filter(Boolean);
-    cards.push(['booth', t(content.ui.hallBooth, lang), parts.join('<span class="fact__sep" aria-hidden="true">–</span>')]);
+    cells.push(['booth', t(content.ui.hallBooth, lang), parts.join('<span class="sheet__sep" aria-hidden="true">·</span>')]);
   }
-  if (isShown(ev.dates, mode)) cards.push(['dates', t(ev.dates.label, lang), `<span${draft(ev.dates)}>${esc(formatDates(ev.dates.value, lang))}</span>`]);
-  if (isShown(ev.hours, mode)) cards.push(['hours', t(ev.hours.label, lang), `<span${draft(ev.hours)}>${ltr(ev.hours.value)}</span>`]);
-  if (!cards.length) return '';
-  return `
-<section class="section" id="details" aria-labelledby="details-title">
-  <div class="wrap">
-    <h2 class="section__title" id="details-title">${esc(t(content.ui.detailsHeading, lang))}</h2>
-    <dl class="facts">
-      ${cards
-        .map(([key, label, value]) => `<div class="fact fact--${key}"><dt class="fact__label">${ICONS[key]}${esc(label)}</dt><dd class="fact__value">${value}</dd></div>`)
-        .join('')}
-    </dl>
-  </div>
-</section>`;
-}
+  const sheet = cells.length
+    ? `<dl class="sheet">${cells.map(([k, label, value]) => `<div class="sheet__cell sheet__cell--${k}"><dt class="sheet__label">${ICONS[k]}${esc(label)}</dt><dd class="sheet__value">${value}</dd></div>`).join('')}</dl>`
+    : '';
 
-function solutions(content, { mode, lang }) {
-  const s = content.solutions;
-  const items = (s?.items || []).filter((i) => isShown(i, mode));
-  if (!items.length) return '';
   return `
-<section class="section" id="solutions" aria-labelledby="solutions-title">
-  <div class="wrap">
-    <h2 class="section__title" id="solutions-title">${esc(t(s.heading, lang))}</h2>
-    <ul class="cards">
-      ${items.map((i) => `<li class="card"${draft(i)}><h3 class="card__title">${esc(t(i.title, lang))}</h3><p class="card__text">${esc(t(i.text, lang))}</p></li>`).join('')}
-    </ul>
-  </div>
-</section>`;
-}
-
-function booking(content, { mode, lang }) {
-  const wa = content.contact.whatsapp;
-  if (!isShown(wa, mode)) return '';
-  const b = content.booking;
-  return `
-<section class="section section--booking" id="booking" aria-labelledby="booking-title" tabindex="-1">
-  <div class="wrap booking">
-    <div>
-      <h2 class="section__title" id="booking-title">${esc(t(b.heading, lang))}</h2>
-      <p class="booking__text">${esc(t(b.text, lang))}</p>
+<section class="screen screen--invite" id="s1" aria-labelledby="s1-title">
+  <div class="screen-in invite">
+    <div class="invite__intro">
+      ${title}
+      ${lead}
+      ${actions.length ? `<div class="actions">${actions.join('')}</div>` : ''}
     </div>
-    <a class="btn btn--primary btn--large" href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(wa)}>${ICONS.whatsapp}${esc(t(content.ui.whatsappButton, lang))}</a>
+    <div class="invite__sheet">
+      ${sheet}
+      ${countdown(content, mode, lang)}
+    </div>
   </div>
 </section>`;
 }
 
-function history(content, { mode, lang }) {
-  const h = content.history;
-  const ms = h.milestones.filter((m) => m.confirmed || mode === 'preview');
-  if (!ms.length) return '';
-  return `
-<section class="section" id="history" aria-labelledby="history-title">
-  <div class="wrap">
-    <h2 class="section__title" id="history-title">${esc(t(h.heading, lang))}</h2>
-    <ol class="timeline">
-      ${ms.map((m) => `<li class="timeline__item"${draft(m)}><span class="timeline__year num">${esc(m.year)}</span><span class="timeline__text">${esc(t(m.text, lang))}</span></li>`).join('')}
-    </ol>
-  </div>
-</section>`;
-}
-
-function footer(content, { mode, lang, assetBase }) {
+/** Screen 02 — the company: 1994 as the anchor, what it supplies, its history, its brands. */
+function companyScreen(content, ctx) {
+  const { mode, lang, assetBase } = ctx;
+  const a = content.about;
+  const year = content.company.founded;
+  const bio = isShown(a.bio, mode) ? `<p class="lead"${draft(a.bio)}>${esc(t(a.bio.value, lang))}</p>` : '';
+  const fields = a.fields.filter((f) => isShown(f, mode));
+  const ms = (content.history?.milestones || []).filter((m) => isShown(m, mode));
+  const brands = a.brands.filter((b) => isShown(b, mode) && b.logo);
+  let brandBlock = '';
+  if (brands.length) {
+    brandBlock = `<h3 class="subhead">${esc(t(a.brandsHeading, lang))}</h3><ul class="brands">${brands
+      .map((b) => `<li class="brand"${draft(b)}><img src="${esc(/^https?:/.test(b.logo) ? b.logo : assetBase + b.logo.replace(/^\//, ''))}" alt="${esc(b.name)}" loading="lazy" decoding="async"></li>`)
+      .join('')}</ul>`;
+  } else if (mode === 'preview') {
+    brandBlock = `<h3 class="subhead">${esc(t(a.brandsHeading, lang))}</h3><p class="brands brands--empty" data-draft>${esc(t(a.brandsEmpty, lang))}</p>`;
+  }
   const c = content.contact;
   const links = [];
   if (isShown(c.whatsapp, mode)) links.push(`<a href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(c.whatsapp)}>${ICONS.whatsapp}<span>${esc(t(content.ui.footerWhatsapp, lang))}</span> ${ltr('+' + waDigits(c.whatsapp.value))}</a>`);
   if (isShown(c.website, mode)) links.push(`<a href="${esc(c.website.value)}" target="_blank" rel="noopener noreferrer"${draft(c.website)}>${ICONS.globe}<span>${esc(t(content.ui.footerWebsite, lang))}</span> ${ltr(String(c.website.value).replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>`);
   if (isShown(c.email, mode)) links.push(`<a href="mailto:${esc(c.email.value)}"${draft(c.email)}>${ICONS.mail}<span>${esc(t(content.ui.footerEmail, lang))}</span> ${ltr(c.email.value)}</a>`);
-  let qr = '';
-  if (isShown(c.qrImage, mode) && c.qrImage.value) {
-    const src = /^https?:/.test(c.qrImage.value) ? c.qrImage.value : `${assetBase}${c.qrImage.value.replace(/^\//, '')}`;
-    qr = `<img class="qr" src="${esc(src)}" width="112" height="112" alt="${esc(t(content.ui.qrLabel, lang))}"${draft(c.qrImage)}>`;
-  } else if (mode === 'preview') {
-    qr = `<div class="qr qr--placeholder" role="img" aria-label="${esc(t(content.ui.qrLabel, lang))}" data-draft>QR</div>`;
-  }
+
   return `
-<footer class="footer">
-  <div class="wrap footer__in">
-    <p class="footer__name">${esc(t(content.company.name, lang))}</p>
-    ${links.length ? `<nav class="footer__links" aria-label="${esc(t(content.ui.footerWebsite, lang))}">${links.join('')}</nav>` : ''}
-    ${qr}
+<section class="screen screen--company" id="s2" aria-labelledby="s2-title">
+  <div class="screen-in company">
+    <figure class="company__mark">
+      <img class="company__bearing" src="${assetBase}assets/bearing-1200.webp"
+        srcset="${assetBase}assets/bearing-600.webp 600w, ${assetBase}assets/bearing-1200.webp 1200w, ${assetBase}assets/bearing-1800.webp 1800w"
+        sizes="(min-width: 1100px) 360px, (min-width: 700px) 300px, 52vw" width="1200" height="1200" loading="lazy" decoding="async"
+        alt="${esc(t(content.ui.bearingLabel, lang))}">
+      <p class="year num" aria-hidden="true">${esc(year)}</p>
+    </figure>
+    <div class="company__text">
+      <h2 class="title" id="s2-title" tabindex="-1">${esc(fill(t(a.heading, lang), { year }))}</h2>
+      ${bio}
+      ${fields.length ? `<h3 class="subhead">${esc(t(a.fieldsHeading, lang))}</h3><ul class="fields">${fields.map((f) => `<li${draft(f)}>${esc(t(f.text, lang))}</li>`).join('')}</ul>` : ''}
+      ${ms.length ? `<h3 class="subhead">${esc(t(content.history.heading, lang))}</h3><ol class="timeline">${ms.map((m) => `<li${draft(m)}><span class="timeline__year num">${esc(m.year)}</span><span>${esc(t(m.text, lang))}</span></li>`).join('')}</ol>` : ''}
+      ${brandBlock}
+      ${links.length ? `<p class="contact">${links.join('')}</p>` : ''}
+    </div>
   </div>
-</footer>`;
+</section>`;
+}
+
+/** The drive (pulley + belt) and the step buttons. Images are set by the script; without it the drive stays hidden. */
+function drive(content, { lang }) {
+  const sc = content.screens;
+  const total = sc.tabs.length;
+  return `
+<div class="drive" id="drive" aria-hidden="true">
+  <div class="drive-shadow"></div>
+  <div class="belt-shadow"></div>
+  <img class="pulley" alt="" draggable="false">
+  <div class="drive-light"></div>
+  <div class="ring-clip"><img class="ring" alt="" draggable="false"></div>
+  <div class="strip-clip"><div class="strip"></div></div>
+  <div class="pulley-hit" title="${esc(t(sc.driveHint, lang))}"></div>
+  <div class="belt-hit" title="${esc(t(sc.driveHint, lang))}"></div>
+</div>
+<div class="steps" data-no-drag>
+  <button type="button" class="step" id="prev" aria-label="${esc(t(sc.prev, lang))}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <span class="step-count num" id="count" aria-hidden="true">1 / ${total}</span>
+  <button type="button" class="step" id="next" aria-label="${esc(t(sc.next, lang))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+</div>
+<p class="sr-only" id="announce" aria-live="polite" data-template="${esc(t(sc.position, lang))}"></p>
+<pre class="hud" id="hud" hidden></pre>`;
 }
 
 /* ------------------------------------------------------------------ page */
 
-export function renderPage(content, { mode = 'public', lang = 'ar', assetBase = '', otherLangHref = '' } = {}) {
+export function renderPage(rawContent, { mode = 'public', lang = 'ar', assetBase = '', otherLangHref = '' } = {}) {
+  const content = withDefaults(rawContent);
   const ctx = { mode, lang, assetBase, otherLangHref: otherLangHref || (lang === 'ar' ? 'en/index.html' : '../index.html') };
   return (
-    topbar(content, ctx) +
-    `<main data-mode="${mode}">` +
-    hero(content, ctx) +
-    details(content, ctx) +
-    solutions(content, ctx) +
-    booking(content, ctx) +
-    history(content, ctx) +
-    `</main>` +
-    footer(content, ctx)
+    header(content, ctx) +
+    `<main class="stage" id="stage" data-mode="${mode}"><div class="track" id="track">` +
+    inviteScreen(content, ctx) +
+    companyScreen(content, ctx) +
+    `</div></main>` +
+    drive(content, ctx)
   );
 }
 

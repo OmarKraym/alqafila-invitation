@@ -41,7 +41,8 @@ export interface Layout {
 /** Pulley at the bottom-left, cut by the left edge, belt along the bottom. Same side in both languages. */
 export function computeLayout(W: number, H: number, dir: 1 | -1, safeBottom = 0): Layout {
   const short = Math.min(W, H);
-  const flangePx = Math.max(96, Math.min(short * (W > H ? 0.3 : 0.32), 320));
+  // landscape: a column on the left; portrait: a band at the bottom, kept under ~30 % of the height
+  const flangePx = W > H ? Math.max(96, Math.min(short * 0.3, 320)) : Math.max(80, Math.min(short * 0.28, H * 0.14, 320));
   const k = flangePx / FLANGE;
   const cx = flangePx * 0.42;
   const cy = H - safeBottom - Math.max(10, H * 0.02) - (LAND + BELT_BACK) * k;

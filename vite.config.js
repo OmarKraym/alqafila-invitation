@@ -22,7 +22,7 @@ async function loadContent() {
 }
 
 const isEnglishPage = (file) => /[\\/]en[\\/]index\.html$/.test(file);
-const isAdminPage = (file) => /[\\/](admin|prototype)[\\/]/.test(file);
+const isAdminPage = (file) => /[\\/]admin[\\/]/.test(file);
 
 function invitationHtml() {
   return {
@@ -63,17 +63,27 @@ function openableFromDisk() {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        // Only the invitation page; the admin page is used online and stays a module.
+        // Only the invitation pages; the admin page is used online and stays a module.
         if (!/(^|[\\/])index\.html$/.test(ctx.filename) || isAdminPage(ctx.filename)) return html;
         let out = html.replace(/\s+crossorigin(="[^"]*")?/g, '');
         const chunk = ctx.chunk;
-        if (!chunk || chunk.imports.length || chunk.dynamicImports.length) return out;
-        const file = chunk.fileName;
-        const tag = new RegExp(`<script type="module"[^>]*src="[^"]*${file.split('/').pop()}"[^>]*></script>\\s*`);
-        out = out.replace(tag, '');
-        const code = chunk.code.replace(/<\/script/gi, '<\\/script');
+        if (!chunk) return out;
+        // Both pages load the same script, so each entry is an empty facade that imports one shared chunk.
+        let target = chunk;
+        const ownCode = chunk.code.replace(/import\s*["'][^"']+["'];?/g, '').trim();
+        if (chunk.imports.length === 1 && !ownCode) target = ctx.bundle[chunk.imports[0]];
+        if (!target || target.imports.length || target.dynamicImports.length || /(^|[;\n}])\s*export\s*[{*]/.test(target.code)) return out;
+        for (const f of [chunk.fileName, target.fileName]) {
+          const name = f.split('/').pop().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          out = out.replace(new RegExp(`<script type="module"[^>]*src="[^"]*${name}"[^>]*></script>\\s*`), '');
+          out = out.replace(new RegExp(`<link rel="modulepreload"[^>]*href="[^"]*${name}"[^>]*>\\s*`), '');
+        }
+        // asset URLs are written relative to the chunk (assets/); a classic script has no import.meta
+        const assetDir = isEnglishPage(ctx.filename) ? '../assets/' : './assets/';
+        const code = target.code
+          .replace(/import\.meta\.url/g, `new URL(${JSON.stringify(assetDir)}, document.baseURI).href`)
+          .replace(/<\/script/gi, '<\\/script');
         out = out.replace('</body>', `<script>(()=>{${code}})();</script>\n</body>`);
-        delete ctx.bundle[file];
         return out;
       },
     },
@@ -92,7 +102,6 @@ export default defineConfig({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         en: fileURLToPath(new URL('./en/index.html', import.meta.url)),
         admin: fileURLToPath(new URL('./admin/index.html', import.meta.url)),
-        prototype: fileURLToPath(new URL('./prototype/index.html', import.meta.url)),
       },
     },
   },

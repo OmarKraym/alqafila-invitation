@@ -135,7 +135,7 @@ for (const [w, h, label] of [[390, 844, 'phone'], [1366, 900, 'desktop']]) {
   const saved = JSON.parse(state.text);
   check(saved.contact.whatsapp.confirmed && saved.solutions.items[0].confirmed && saved.solutions.items[0].text.ar.startsWith('مدحرجات'), 'solution and WhatsApp saved');
   await page.waitForTimeout(400);
-  const href = await page.frameLocator('#frame').locator('#booking a').getAttribute('href');
+  const href = await page.frameLocator('#frame').locator('#s1 a[href*="wa.me"]').getAttribute('href');
   check(/^https:\/\/wa\.me\/218912345678\?text=/.test(href), `preview WhatsApp button → ${href.slice(0, 40)}…`);
   await page.click('.seg__btn:has-text("English")');
   await page.waitForTimeout(400);
