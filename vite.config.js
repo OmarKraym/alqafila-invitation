@@ -22,7 +22,7 @@ async function loadContent() {
 }
 
 const isEnglishPage = (file) => /[\\/]en[\\/]index\.html$/.test(file);
-const isAdminPage = (file) => /[\\/]admin[\\/]/.test(file);
+const isAdminPage = (file) => /[\\/](admin|prototype)[\\/]/.test(file);
 
 function invitationHtml() {
   return {
@@ -92,6 +92,7 @@ export default defineConfig({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         en: fileURLToPath(new URL('./en/index.html', import.meta.url)),
         admin: fileURLToPath(new URL('./admin/index.html', import.meta.url)),
+        prototype: fileURLToPath(new URL('./prototype/index.html', import.meta.url)),
       },
     },
   },

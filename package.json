@@ -13,15 +13,19 @@
     "test:admin": "node tests/admin.test.mjs",
     "test:countdown": "node tests/countdown.test.mjs",
     "test:page": "node tests/page.test.mjs",
-    "test": "npm run build:test && node tests/page.test.mjs && npm run build && node tests/admin.test.mjs && node tests/countdown.test.mjs"
+    "test": "npm run typecheck && npm run build:test && node tests/page.test.mjs && npm run build && node tests/admin.test.mjs && node tests/countdown.test.mjs && node tests/motion.test.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "test:motion": "node tests/motion.test.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/alexandria": "^5.3.1",
     "@fontsource-variable/archivo": "^5.3.1",
     "playwright-core": "^1.63.0",
+    "typescript": "^7.0.2",
     "vite": "^8.4.2"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1"
   }
 }

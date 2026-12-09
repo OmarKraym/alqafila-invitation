@@ -14,7 +14,11 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || '/
 
 const results = [];
 const check = (ok, msg) => results.push({ ok: !!ok, msg });
-const content = readFileSync('src/content.json', 'utf8');
+// Fixed starting point: the live content.json changes whenever the panel is used,
+// so the test starts from it with the exhibition name reset to an unconfirmed example.
+const live = JSON.parse(readFileSync('src/content.json', 'utf8'));
+live.event.name = { value: { ar: '[اسم المعرض]', en: '[Exhibition name]' }, confirmed: false };
+const content = `${JSON.stringify(live, null, 2)}\n`;
 const b64 = (t) => Buffer.from(t, 'utf8').toString('base64');
 
 function mockGitHub(page, state) {

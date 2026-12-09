@@ -1,0 +1,24 @@
+{
+  "_comment": "HTD 8M timing drive. Lengths in mm. Shared by the Blender render and the web motion engine.",
+  "pitch": 8,
+  "teeth": 24,
+  "pitchLineDifferential": 0.686,
+  "belt": {
+    "toothHeight": 3.4,
+    "totalHeight": 5.6,
+    "toothRadius": 2.6
+  },
+  "pulley": {
+    "grooveDepth": 3.6,
+    "grooveRadius": 2.75,
+    "bodyInnerRadius": 15,
+    "sealInnerRadius": 11,
+    "boreRadius": 5,
+    "flangeRadius": 33.9
+  },
+  "render": {
+    "pxPerMm": 24,
+    "frameMm": 72,
+    "stripPitches": 4
+  }
+}

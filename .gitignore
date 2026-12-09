@@ -6,3 +6,5 @@ tools/bearing/out/bearing.png
 tools/bearing/out/preview.png
 graphify-out/.graphify_*
 graphify-out/cache/
+tools/motion/out/
+tests/tmp/
