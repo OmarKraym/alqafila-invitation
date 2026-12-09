@@ -184,8 +184,8 @@ svg { width: 1.25em; height: 1.25em; flex: none; }
 .invite__intro { grid-area: intro; }
 .invite__facts { grid-area: facts; }
 .invite > .actions { grid-area: actions; }
-@container (min-width: 560px) {
-  .invite { grid-template-columns: minmax(0, 1fr) minmax(280px, 0.92fr); grid-template-areas: 'intro facts' 'actions facts'; column-gap: var(--s5); row-gap: var(--s4); align-items: end; }
+@container (min-width: 820px) {
+  .invite { grid-template-columns: minmax(0, 1fr) minmax(340px, 0.92fr); grid-template-areas: 'intro facts' 'actions facts'; column-gap: var(--s5); row-gap: var(--s4); align-items: end; }
   .invite > .actions { align-self: start; }
 }
 
@@ -204,6 +204,7 @@ svg { width: 1.25em; height: 1.25em; flex: none; }
 .sheet__label { font-size: 0.875rem; color: var(--graphite); }
 .sheet__value { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
 .sheet__sep { color: var(--graphite); padding-inline: 6px; }
+.sheet__value bdi.num { white-space: nowrap; } /* 10:00 – 18:00 never breaks */
 .map {
   display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-block: -12px;
   font-size: 0.9375rem; font-weight: 500; color: var(--bronze); text-underline-offset: 4px;
@@ -234,7 +235,7 @@ svg { width: 1.25em; height: 1.25em; flex: none; }
 
 /* ------------------------------------------------------------------ screen 02: since 1994 */
 .company { display: grid; gap: var(--s3); align-items: start; }
-@container (min-width: 560px) {
+@container (min-width: 640px) {
   .company { grid-template-columns: minmax(180px, 0.75fr) minmax(0, 1.25fr); column-gap: var(--s5); align-items: center; }
 }
 /* 1994 is the anchor: the numerals stand under the engraved bearing like a dimension under a part */
@@ -249,7 +250,7 @@ svg { width: 1.25em; height: 1.25em; flex: none; }
   border-inline: 1px solid var(--steel);
   background: linear-gradient(var(--steel), var(--steel)) center / 100% 1px no-repeat;
 }
-@container (min-width: 560px) {
+@container (min-width: 640px) {
   .company__mark { grid-template-columns: 1fr; justify-items: center; }
   .company__bearing { width: calc(min(100%, 340px) * var(--fit)); }
   .year { font-size: calc(clamp(5rem, 2rem + 8cqi, 9rem) * var(--fit)); margin-top: -0.28em; text-shadow: 0 0 1px #fff, 0 2px 18px #fff; }
