@@ -19,10 +19,10 @@
   "event": {
     "name": {
       "value": {
-        "ar": "[اسم المعرض]",
-        "en": "[Exhibition Name]"
+        "ar": "معرض تاجوراء للصناعات",
+        "en": "Tajura Industrial Exhibition"
       },
-      "confirmed": false
+      "confirmed": true
     },
     "dates": {
       "label": {
@@ -49,8 +49,8 @@
         "en": "Venue"
       },
       "value": {
-        "ar": "تاجورة",
-        "en": "Tajora"
+        "ar": "تاجوراء",
+        "en": "Tajoura"
       },
       "confirmed": true
     },
@@ -260,7 +260,7 @@
   "contact": {
     "whatsapp": {
       "value": "218918023555",
-      "confirmed": false
+      "confirmed": true
     },
     "whatsappMessage": {
       "ar": "مرحباً، أود حجز موعد لزيارة جناح شركة القافلة في المعرض.",
