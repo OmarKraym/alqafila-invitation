@@ -13,12 +13,21 @@
     "grooveRadius": 2.75,
     "bodyInnerRadius": 15,
     "sealInnerRadius": 11,
-    "boreRadius": 5,
-    "flangeRadius": 33.9
+    "boreRadius": 4.6,
+    "flangeRadius": 33.9,
+    "width": 22,
+    "rimInnerRadius": 22.5,
+    "recessDepth": 4,
+    "bearingOuterRadius": 16.5,
+    "bearingInnerRadius": 8.0,
+    "spacerRadius": 12.5,
+    "spacerProud": 2.5
   },
   "render": {
     "pxPerMm": 24,
-    "frameMm": 72,
-    "stripPitches": 4
+    "frameMm": 80,
+    "stripPitches": 4,
+    "frames": 8,
+    "cameraDistance": 170
   }
 }

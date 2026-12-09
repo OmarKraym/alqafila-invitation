@@ -101,9 +101,24 @@ svg { width: 1.25em; height: 1.25em; flex: none; }
 
 .js, .js body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .js .bar { position: fixed; inset: 0 0 auto 0; }
-.js .stage { position: fixed; inset: 0; overflow: hidden; touch-action: pan-y; }
+.js .stage {
+  position: fixed; inset: 0; overflow: hidden; touch-action: pan-y;
+  /* a clear, soft edge in front of the drive: content fades out as it nears the pulley
+     (round halo) or the belt (band at the bottom), and under the header; it never passes
+     under them. The layer stays still while the screens move, so the edge stays put. */
+  --halo-0: calc(var(--pulley-r, 120px) + 4px);
+  --halo-1: calc(var(--pulley-r, 120px) + var(--fade, 48px));
+  -webkit-mask-image:
+    radial-gradient(circle at var(--axis-x, 0px) var(--axis-y, 100%), transparent var(--halo-0), #000 var(--halo-1)),
+    linear-gradient(transparent calc(var(--bar-h) + 2px), #000 calc(var(--bar-h) + 22px), #000 calc(var(--belt-top, 100%) - var(--fade, 48px)), transparent calc(var(--belt-top, 100%) - 6px));
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle at var(--axis-x, 0px) var(--axis-y, 100%), transparent var(--halo-0), #000 var(--halo-1)),
+    linear-gradient(transparent calc(var(--bar-h) + 2px), #000 calc(var(--bar-h) + 22px), #000 calc(var(--belt-top, 100%) - var(--fade, 48px)), transparent calc(var(--belt-top, 100%) - 6px));
+  mask-composite: intersect;
+}
 .js .track {
-  position: absolute; top: var(--bar-h); height: calc(100% - var(--bar-h) - var(--inset-bottom)); /* the scroll area ends above the drive */
+  position: absolute; top: 0; height: calc(var(--belt-top, 100%) - 6px); /* scrolls down to the belt; the stage mask fades it before */
   width: 200%; display: flex; will-change: transform;
 }
 .js[dir='ltr'] .track { left: 0; }
@@ -112,12 +127,10 @@ svg { width: 1.25em; height: 1.25em; flex: none; }
   flex: 0 0 50%; height: 100%; overflow-y: auto; overscroll-behavior: contain;
   touch-action: pan-y; /* a scroller resets touch-action in Chrome */
   display: flex; flex-direction: column;
-  padding: 16px var(--gutter) 28px;
+  /* at the end of the scroll the last line rests above the pulley and its fade */
+  padding: calc(var(--bar-h) + 20px) var(--gutter) max(var(--fade, 48px), calc(var(--inset-bottom) - var(--view-h, 100vh) + var(--belt-top, 100vh) + var(--fade, 48px) - 6px));
   padding-left: max(var(--gutter), var(--inset-left));
   border: 0;
-  /* text fades out at the bottom edge instead of being cut by the drive */
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
-  mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
 }
 .js .screen-in { margin-block: auto; width: 100%; } /* centred when it fits, scrolls when it does not */
 
@@ -236,19 +249,11 @@ svg { width: 1.25em; height: 1.25em; flex: none; }
 .drive, .steps { display: none; }
 .js .drive { display: block; position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
 .drive > *, .ring-clip > *, .strip-clip > * { position: absolute; }
-.pulley, .ring { max-width: none; will-change: transform; transform-origin: 50% 50%; user-select: none; -webkit-user-drag: none; }
+.pulley-frame, .ring { max-width: none; will-change: transform, opacity; transform-origin: 50% 50%; user-select: none; -webkit-user-drag: none; }
+.pulley-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring-clip, .strip-clip { overflow: hidden; }
 .strip { top: 0; will-change: transform; background-repeat: repeat-x; background-position: 0 0; }
-.drive-shadow {
-  border-radius: 50%; filter: blur(14px);
-  background: radial-gradient(closest-side, rgb(27 36 64 / 0.26), rgb(27 36 64 / 0.1) 70%, rgb(27 36 64 / 0));
-}
 .belt-shadow { height: 10px; background: linear-gradient(rgb(27 36 64 / 0.22), rgb(27 36 64 / 0)); filter: blur(3px); }
-/* one fixed light on the metal only (under the belt); it does not turn with the pulley */
-.drive-light {
-  border-radius: 50%; mix-blend-mode: soft-light;
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 45%, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / 0.35));
-}
 .pulley-hit, .belt-hit { pointer-events: auto; touch-action: none; cursor: grab; }
 .pulley-hit { border-radius: 50%; }
 .is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; }
@@ -256,7 +261,7 @@ svg { width: 1.25em; height: 1.25em; flex: none; }
 .js .steps {
   display: flex; align-items: center; gap: 4px; position: fixed; z-index: 6;
   right: var(--gutter); bottom: calc(var(--belt-band, 48px) + 12px); direction: ltr;
-  padding: 3px; background: rgb(244 241 233 / 0.92); border: 1px solid var(--line-2); border-radius: var(--radius);
+  padding: 3px; background: var(--ivory); border: 1px solid var(--line-2); border-radius: var(--radius);
 }
 .js[dir='rtl'] .steps { flex-direction: row-reverse; }
 .step {

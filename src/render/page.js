@@ -189,7 +189,7 @@ function companyScreen(content, ctx) {
     <figure class="company__mark">
       <img class="company__bearing" src="${assetBase}assets/bearing-1200.webp"
         srcset="${assetBase}assets/bearing-600.webp 600w, ${assetBase}assets/bearing-1200.webp 1200w, ${assetBase}assets/bearing-1800.webp 1800w"
-        sizes="(min-width: 1100px) 360px, (min-width: 700px) 300px, 52vw" width="1200" height="1200" loading="lazy" decoding="async"
+        sizes="(min-width: 1100px) 360px, (min-width: 700px) 300px, 52vw" width="1200" height="1200" fetchpriority="low" decoding="async"
         alt="${esc(t(content.ui.bearingLabel, lang))}">
       <p class="year num" aria-hidden="true">${esc(year)}</p>
     </figure>
@@ -211,10 +211,8 @@ function drive(content, { lang }) {
   const total = sc.tabs.length;
   return `
 <div class="drive" id="drive" aria-hidden="true">
-  <div class="drive-shadow"></div>
   <div class="belt-shadow"></div>
-  <img class="pulley" alt="" draggable="false">
-  <div class="drive-light"></div>
+  <div class="pulley"></div>
   <div class="ring-clip"><img class="ring" alt="" draggable="false"></div>
   <div class="strip-clip"><div class="strip"></div></div>
   <div class="pulley-hit" title="${esc(t(sc.driveHint, lang))}"></div>

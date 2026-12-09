@@ -55,12 +55,16 @@ export function computeLayout(W: number, H: number, dir: 1 | -1, safeBottom = 0)
  * Landscape: the pulley takes the left column, the belt a thin band at the bottom.
  * Physical left in both languages, because the pulley stays left.
  */
+/** Width of the soft edge in front of the drive, px. */
+export const fadeWidth = (L: Layout) => Math.round(Math.min(72, Math.max(32, L.W * 0.05)));
+
 export function contentInsets(L: Layout) {
   const fl = FLANGE * L.k;
+  const fade = fadeWidth(L);
   const beltTop = L.cy + LAND * L.k - STRIP_Y1 * L.k;
-  // side: also leave room for the prev/next pill that sits above the belt on the right
-  if (L.W > L.H) return { mode: 'side' as const, left: L.cx + fl + 20, bottom: L.H - beltTop + 12 + 56 + 12 };
-  return { mode: 'bottom' as const, left: 0, bottom: L.H - (L.cy - fl) + 12 };
+  // side: content starts after the pulley and its fade; also room for the prev/next pill above the belt
+  if (L.W > L.H) return { mode: 'side' as const, left: L.cx + fl + fade + 8, bottom: L.H - beltTop + 12 + 56 + 12, fade, beltTop };
+  return { mode: 'bottom' as const, left: 0, bottom: L.H - (L.cy - fl) + 12, fade, beltTop };
 }
 
 /** Everything the view needs for a given progress. */
@@ -73,16 +77,25 @@ export function kinematics(L: Layout, p: number) {
 
 export interface DriveElements {
   root: HTMLElement; // positioned full-screen layer
-  pulley: HTMLElement;
+  pulley: HTMLElement; // holds the photographic frames
+  frames: HTMLElement[]; // frame i = pulley turned i·(15°/N) clockwise, under a fixed light
   ring: HTMLElement;
   ringClip: HTMLElement;
   strip: HTMLElement;
   stripClip: HTMLElement;
-  light: HTMLElement;
-  shadow: HTMLElement;
   beltShadow: HTMLElement;
   pulleyHit: HTMLElement;
   beltHit: HTMLElement;
+}
+
+/** The pulley looks the same every tooth (15°): pick the two frames around θ and turn each by what is left. */
+export function frameBlend(theta: number, n: number) {
+  const period = (2 * Math.PI) / TEETH;
+  const step = period / n;
+  const m = ((theta % period) + period) % period; // 0..period
+  const a = Math.min(n - 1, Math.floor(m / step));
+  const rest = m - a * step; // 0..step
+  return { a, b: (a + 1) % n, rotA: rest, rotB: rest - step, t: rest / step, step };
 }
 
 /** Size and place the static parts for a layout (on load and on resize). */
@@ -106,10 +119,8 @@ export function placeDrive(el: DriveElements, L: Layout): void {
     height: `${h}px`,
     backgroundSize: `${L.tile}px ${h}px`,
   });
-  // light on the metal (static), contact shadows (static)
+  // contact shadow under the straight belt (the pulley's shadow is in its frames)
   const fl = FLANGE * L.k;
-  Object.assign(el.light.style, { width: `${2 * fl}px`, height: `${2 * fl}px`, left: `${L.cx - fl}px`, top: `${L.cy - fl}px` });
-  Object.assign(el.shadow.style, { width: `${2.1 * fl}px`, height: `${2.1 * fl}px`, left: `${L.cx - fl * 0.98}px`, top: `${L.cy - fl * 0.94}px` });
   Object.assign(el.beltShadow.style, { left: `${L.cx}px`, top: `${L.cy + (LAND + BELT_BACK) * L.k - 2}px`, width: `${L.W - L.cx}px` });
   // hit areas: the whole pulley disc, and the belt band (with a comfortable touch margin)
   Object.assign(el.pulleyHit.style, { width: `${2 * fl}px`, height: `${2 * fl}px`, left: `${L.cx - fl}px`, top: `${L.cy - fl}px` });
@@ -120,10 +131,23 @@ export function placeDrive(el: DriveElements, L: Layout): void {
 /** Per-frame: only transforms (GPU), nothing that triggers layout. */
 export function renderDrive(el: DriveElements, L: Layout, p: number) {
   const { s, theta, beltShift } = kinematics(L, p);
-  const rot = `rotate(${theta}rad)`;
-  el.pulley.style.transform = rot;
-  el.ring.style.transform = rot;
+  // pulley: two neighbouring frames, each turned by the remainder, cross-faded
+  const f = frameBlend(theta, el.frames.length);
+  el.frames.forEach((fr, i) => {
+    if (i === f.a) {
+      fr.style.transform = `rotate(${f.rotA}rad)`;
+      fr.style.opacity = '1';
+      fr.style.zIndex = '1';
+    } else if (i === f.b) {
+      fr.style.transform = `rotate(${f.rotB}rad)`;
+      fr.style.opacity = String(f.t);
+      fr.style.zIndex = '2'; // the next frame fades in over the current one
+    } else if (fr.style.opacity !== '0') {
+      fr.style.opacity = '0';
+    }
+  });
+  el.ring.style.transform = `rotate(${theta}rad)`;
   const o = ((beltShift % L.tile) + L.tile) % L.tile; // 0..tile, periodic → no visible wrap
   el.strip.style.transform = `translate3d(${o}px,0,0)`;
-  return { s, theta, stripOffset: o };
+  return { s, theta, stripOffset: o, frame: f };
 }

@@ -2,7 +2,7 @@
 
   python3 tools/motion/export_drive.py [--src tools/motion/out] [--dst src/motion/assets]
 
-  pulley.png      → pulley.webp, pulley-half.webp        (square, axis at centre)
+  pulley-fNN.png  → pulley-fNN.webp, pulley-fNN-half.webp  (frames, square, axis at centre)
   belt-ring.png   → belt-ring.webp, belt-ring-half.webp  (square, axis at centre)
   belt-strip-raw  → belt-strip.webp             (exactly N pitches, tooth centred at pitch/2, tiles)
 
@@ -35,13 +35,57 @@ def save(img, name, q=86):
     print(name, img.size, (dst / name).stat().st_size // 1024, 'KB')
 
 
-for stem in ('pulley', 'belt-ring'):
-    im = Image.open(src / f'{stem}.png').convert('RGBA')
-    full = im.width
-    save(im, f'{stem}.webp')
-    save(im.resize((full // 2, full // 2), Image.LANCZOS), f'{stem}-half.webp')
+SHADOW = 0.6  # the rendered shadow on the paper, softened for an ivory page
 
-raw = Image.open(src / 'belt-strip-raw.png').convert('RGBA')
+
+def soften_shadow(im):
+    """Shadow-catcher pixels are black with partial alpha; scale their alpha, never the metal's."""
+    import numpy as np
+    a = np.asarray(im).astype(np.float32)
+    n = im.width
+    yy, xx = np.mgrid[0:n, 0:n]
+    r_mm = np.hypot(xx - n / 2, yy - n / 2) * D['render']['frameMm'] / n
+    shadow = (a[..., :3].max(axis=2) < 22) & (r_mm > 18)  # outside the black bore and seal
+    # the catcher darkens the whole plane a little: remove that base so the square never shows,
+    # then fade the shadow out before the edge of the image
+    base = np.median(np.concatenate([a[:8, :, 3].ravel(), a[-8:, :, 3].ravel(), a[:, :8, 3].ravel(), a[:, -8:, 3].ravel()]))
+    half = D['render']['frameMm'] / 2
+    edge = np.clip((half - 1.0 - r_mm) / 5.0, 0, 1)  # 1 inside, 0 within 1 mm of the frame's inscribed circle
+    sa = np.clip((a[..., 3] - base) / (255 - base) * 255, 0, 255) * SHADOW * edge
+    a[..., 3] = np.where(shadow, sa, a[..., 3])
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
+
+
+BELT_LEVEL = 0.55  # studio light lifts the rubber to mid grey; a timing belt reads near black
+
+
+def darken(im, f):
+    import numpy as np
+    a = np.asarray(im).astype(np.float32)
+    a[..., :3] *= f
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
+
+
+def square(stem_in, stem_out, q=86):
+    im = Image.open(src / f'{stem_in}.png').convert('RGBA')
+    if stem_in.startswith('pulley'):
+        im = soften_shadow(im)
+    if stem_in.startswith('belt'):
+        im = darken(im, BELT_LEVEL)
+    full = im.width
+    save(im, f'{stem_out}.webp', q)
+    save(im.resize((full // 2, full // 2), Image.LANCZOS), f'{stem_out}-half.webp', q)
+    return full
+
+
+frames = sorted(src.glob('pulley-f*.png'))
+for old in dst.glob('pulley*.webp'):
+    old.unlink()
+for f in frames:
+    full = square(f.stem, f.stem, q=84)
+square('belt-ring', 'belt-ring')
+
+raw = darken(Image.open(src / 'belt-strip-raw.png').convert('RGBA'), BELT_LEVEL)
 side_mm = (N + 2) * P
 scale = raw.width / side_mm
 cx, cy = N * P / 2, (Y0 + Y1) / 2
@@ -56,5 +100,5 @@ x0, y0 = px(0, Y1)
 x1, y1 = px(N * P, Y0)
 strip = raw.crop((round(x0), round(y0), round(x1), round(y1)))
 save(strip, 'belt-strip.webp', q=90)
-meta = {'squarePx': Image.open(src / 'pulley.png').width, 'strip': {'widthPx': strip.width, 'heightPx': strip.height, 'pxPerMm': scale}}
+meta = {'squarePx': full, 'frames': len(frames), 'strip': {'widthPx': strip.width, 'heightPx': strip.height, 'pxPerMm': scale}}
 (dst / 'drive-assets.json').write_text(json.dumps(meta, indent=2) + '\n')

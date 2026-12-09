@@ -1,8 +1,9 @@
 {
-  "squarePx": 1728,
+  "squarePx": 1024,
+  "frames": 8,
   "strip": {
-    "widthPx": 768,
-    "heightPx": 164,
-    "pxPerMm": 24.0
+    "widthPx": 410,
+    "heightPx": 86,
+    "pxPerMm": 12.791666666666666
   }
 }

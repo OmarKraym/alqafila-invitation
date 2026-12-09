@@ -2,15 +2,13 @@
  * Wires the drive to a page that has the two-screen markup
  * (src/render/page.js, or prototype/index.html):
  *   #stage > #track > #s1, #s2     .bar-tab[data-go]   #prev #next #count #announce
- *   #drive with .pulley .ring .ring-clip .strip .strip-clip .drive-light
- *          .drive-shadow .belt-shadow .pulley-hit .belt-hit
+ *   #drive with .pulley (frames are added here) .ring .ring-clip .strip .strip-clip
+ *          .belt-shadow .pulley-hit .belt-hit
  * Language and direction come from <html lang dir>.
  */
 import { MotionEngine } from './engine';
 import { attachInput } from './input';
-import { computeLayout, contentInsets, placeDrive, renderDrive, kinematics, PITCH_RADIUS, type Layout, type DriveElements } from './drive';
-import pulleyFull from './assets/pulley.webp';
-import pulleyHalf from './assets/pulley-half.webp';
+import { computeLayout, contentInsets, placeDrive, renderDrive, kinematics, PITCH_RADIUS, FLANGE, type Layout, type DriveElements } from './drive';
 import ringFull from './assets/belt-ring.webp';
 import ringHalf from './assets/belt-ring-half.webp';
 import stripUrl from './assets/belt-strip.webp';
@@ -18,22 +16,41 @@ import assetMeta from './assets/drive-assets.json';
 
 const SCREEN2_HASHES = ['#s2', '#history'];
 
+// pulley-fNN.webp (full) and pulley-fNN-half.webp, NN = 0 … frames-1, bundled with hashed names
+const frameFiles = import.meta.glob<string>('./assets/pulley-f*.webp', { eager: true, query: '?url', import: 'default' });
+const PULLEY_FRAMES: [string, string][] = Array.from({ length: assetMeta.frames }, (_, i) => {
+  const nn = String(i).padStart(2, '0');
+  return [frameFiles[`./assets/pulley-f${nn}.webp`], frameFiles[`./assets/pulley-f${nn}-half.webp`]];
+});
+
 export function startDriveApp(opts: { debug?: boolean } = {}) {
   const root = document.documentElement;
   const dir: 1 | -1 = root.dir === 'rtl' ? -1 : 1;
   const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
 
+  // the pulley's photographic frames (see tools/motion/render_real.py)
+  const pulleyBox = $('.pulley');
+  const full = assetMeta.squarePx, half = Math.floor(full / 2);
+  const frames = PULLEY_FRAMES.map(([big, small], i) => {
+    const img = document.createElement('img');
+    img.className = 'pulley-frame';
+    img.alt = '';
+    img.draggable = false;
+    img.decoding = 'async';
+    if (i > 1) img.setAttribute('fetchpriority', 'low');
+    img.srcset = `${small} ${half}w, ${big} ${full}w`;
+    img.src = big;
+    img.style.opacity = i === 0 ? '1' : '0';
+    pulleyBox.append(img);
+    return img;
+  });
   const el: DriveElements = {
     root: $('#drive'),
-    pulley: $('.pulley'), ring: $('.ring'), ringClip: $('.ring-clip'),
-    strip: $('.strip'), stripClip: $('.strip-clip'), light: $('.drive-light'),
-    shadow: $('.drive-shadow'), beltShadow: $('.belt-shadow'),
+    pulley: pulleyBox, frames, ring: $('.ring'), ringClip: $('.ring-clip'),
+    strip: $('.strip'), stripClip: $('.strip-clip'), beltShadow: $('.belt-shadow'),
     pulleyHit: $('.pulley-hit'), beltHit: $('.belt-hit'),
   };
-  const full = assetMeta.squarePx, half = Math.floor(full / 2);
-  const pul = el.pulley as HTMLImageElement, ring = el.ring as HTMLImageElement;
-  pul.srcset = `${pulleyHalf} ${half}w, ${pulleyFull} ${full}w`;
-  pul.src = pulleyFull;
+  const ring = el.ring as HTMLImageElement;
   ring.srcset = `${ringHalf} ${half}w, ${ringFull} ${full}w`;
   ring.src = ringFull;
   el.strip.style.backgroundImage = `url(${stripUrl})`;
@@ -56,10 +73,24 @@ export function startDriveApp(opts: { debug?: boolean } = {}) {
     const ins = contentInsets(L);
     root.style.setProperty('--inset-left', `${ins.left}px`);
     root.style.setProperty('--inset-bottom', `${ins.bottom}px`);
-    root.style.setProperty('--belt-band', `${H - parseFloat(el.stripClip.style.top)}px`);
+    const beltTop = ins.beltTop;
+    root.style.setProperty('--belt-band', `${H - beltTop}px`);
+    // the soft edge in front of the drive (see .stage in main.css)
+    // bottom edge of the content. Portrait: a straight edge just above the pulley, so whole lines
+    // fade together. Landscape: the top of the prev/next pill, with the round edge around the pulley.
+    const stepsBox = document.querySelector('.steps')?.getBoundingClientRect();
+    const contentBottom = ins.mode === 'bottom'
+      ? L.cy - FLANGE * L.k - 4
+      : stepsBox && stepsBox.height ? Math.min(beltTop, stepsBox.top - 4) : beltTop;
+    root.style.setProperty('--belt-top', `${contentBottom}px`);
+    root.style.setProperty('--view-h', `${H}px`);
+    root.style.setProperty('--axis-x', `${L.cx}px`);
+    root.style.setProperty('--axis-y', `${L.cy}px`);
+    root.style.setProperty('--pulley-r', `${FLANGE * L.k}px`);
+    root.style.setProperty('--fade', `${ins.fade}px`);
     root.dataset.drive = ins.mode;
     const sizes = `${Math.round(parseFloat(el.pulley.style.width))}px`;
-    pul.sizes = sizes;
+    frames.forEach((f) => ((f as HTMLImageElement).sizes = sizes));
     ring.sizes = sizes;
   }
 
@@ -84,7 +115,7 @@ export function startDriveApp(opts: { debug?: boolean } = {}) {
         `p      ${p.toFixed(4)}\ns      ${s.toFixed(1)} px\nθ      ${((theta * 180) / Math.PI).toFixed(1)}°\n` +
         `|s−rθ|  ${Math.abs(s - L.dir * arc).toFixed(3)} px\nbelt   ${err.toFixed(3)} px off\nk      ${L.k.toFixed(2)} px/mm`;
     }
-    (window as any).__drive = { p, s, theta, stripOffset, layout: L, k: kinematics(L, p) };
+    (window as any).__drive = { p, s, theta, stripOffset, layout: L, k: kinematics(L, p), frames: frames.length };
   }
 
   let first = true;

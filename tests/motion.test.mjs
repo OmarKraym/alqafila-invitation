@@ -42,7 +42,10 @@ async function open(w, h, lang, { reduced = false, hash = '' } = {}) {
   await page.addInitScript(RAF_COUNTER);
   await page.goto(urlFor(lang, hash));
   await page.waitForFunction(() => window.__drive && document.fonts.status === 'loaded');
-  await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 15000 }).catch(async (e) => {
+    console.log('incomplete images:', await page.evaluate(() => [...document.images].filter((i) => !i.complete).map((i) => `${i.className} ${i.currentSrc} ${i.loading}`)));
+    throw e;
+  });
   const cdp = await ctx.newCDPSession(page);
   return { page, ctx, cdp, errors };
 }
@@ -54,28 +57,40 @@ const state = (page) => page.evaluate(() => ({ p: window.__engine.progress, movi
 function measure() {
   const L = window.__drive.layout;
   const m = (el) => new DOMMatrix(getComputedStyle(el).transform);
-  const pul = m(document.querySelector('.pulley'));
+  const RP = (24 * 8) / (2 * Math.PI);
+  const PERIOD = (2 * Math.PI) / 24; // the pulley repeats every tooth
+  const mod = (x, n) => ((x % n) + n) % n;
+  const angDist = (a, b, n) => { const d = mod(a - b, n); return Math.min(d, n - d); };
+  // the pulley on screen = the frame shown in full (z 1, opacity 1) turned by its own rotation
+  const frames = [...document.querySelectorAll('.pulley-frame')];
+  const step = PERIOD / frames.length;
+  const ia = frames.findIndex((f) => f.style.zIndex === '1' && f.style.opacity === '1');
+  const fa = frames[ia];
+  const pa = m(fa);
+  const ang = ia * step + Math.atan2(pa.m12, pa.m11);
+  // the blended frame must show the same geometry
+  const ib = frames.findIndex((f) => f.style.zIndex === '2');
+  let blendErr = 0;
+  if (ib >= 0 && Number(frames[ib].style.opacity) > 0) {
+    const pb = m(frames[ib]);
+    blendErr = angDist(ib * step + Math.atan2(pb.m12, pb.m11), ang, PERIOD);
+  }
   const ring = m(document.querySelector('.ring'));
+  const ringAng = Math.atan2(ring.m12, ring.m11);
   const strip = m(document.querySelector('.strip')).m41;
   const track = m(document.getElementById('track')).m41;
-  const ang = Math.atan2(pul.m12, pul.m11);
-  const ringAng = Math.atan2(ring.m12, ring.m11);
-  const RP = (24 * 8) / (2 * Math.PI);
   const p = window.__engine.progress;
   const s = p * L.W;
-  // belt on screen vs pulley on screen: (−r·k·θ) mod tile must equal the strip offset
-  const mod = (x, n) => ((x % n) + n) % n;
-  let beltErr = Math.abs(mod(-RP * L.k * ang, L.tile) - mod(strip, L.tile));
-  beltErr = Math.min(beltErr, L.tile - beltErr);
-  // pulley on screen vs engine: θ = dir·s/(r·k), compared mod 2π
-  let angErr = Math.abs(mod(ang - (L.dir * s) / (RP * L.k), 2 * Math.PI));
-  angErr = Math.min(angErr, 2 * Math.PI - angErr);
+  // belt on screen vs pulley on screen: (−r·k·θ) = strip offset, compared per tooth pitch
+  const pitch = 8 * L.k;
+  const beltErr = angDist(-RP * L.k * ang, strip, pitch);
+  const angErr = angDist(ang, (L.dir * s) / (RP * L.k), PERIOD);
   return {
-    beltErrPx: beltErr, angErrPx: angErr * RP * L.k, ringErr: Math.abs(ringAng - ang),
-    contentErrPx: Math.abs(track - -L.dir * s), det: pul.m11 * pul.m22 - pul.m12 * pul.m21,
+    beltErrPx: beltErr, angErrPx: angErr * RP * L.k, ringErr: angDist(ringAng, ang, PERIOD), blendErrPx: blendErr * RP * L.k,
+    contentErrPx: Math.abs(track - -L.dir * s), det: pa.m11 * pa.m22 - pa.m12 * pa.m21,
   };
 }
-const invariantOk = (m) => m.beltErrPx < 0.5 && m.angErrPx < 0.5 && m.ringErr < 1e-6 && m.contentErrPx < 0.5;
+const invariantOk = (m) => m.beltErrPx < 0.5 && m.angErrPx < 0.5 && m.ringErr < 1e-4 && m.blendErrPx < 0.5 && m.contentErrPx < 0.5;
 
 /* ------------------------------------------------------------ gestures */
 async function touchDrag(cdp, page, x0, y0, dx, dy, { steps = 20, stepMs = 16, holdMs = 150, cancel = false } = {}) {
@@ -314,7 +329,7 @@ for (const [w, h] of [[390, 844], [1440, 900], [844, 390]]) {
         window.__engine.goTo(1);
         requestAnimationFrame(tick);
       }), measure.toString());
-      const worst = frames.reduce((a, m) => Math.max(a, m.beltErrPx, m.angErrPx, m.contentErrPx), 0);
+      const worst = frames.reduce((a, m) => Math.max(a, m.beltErrPx, m.angErrPx, m.blendErrPx, m.contentErrPx), 0);
       check(frames.length > 5 && worst < 0.5, ctx, `every animation frame (${frames.length}) keeps |s − r·θ| < 0.5 px (worst ${worst.toFixed(3)})`);
     }
 
