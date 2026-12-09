@@ -45,6 +45,7 @@ const DEFAULTS = {
     prev: { ar: 'القسم السابق', en: 'Previous section' },
     next: { ar: 'القسم التالي', en: 'Next section' },
     position: { ar: 'القسم {n} من {total}', en: 'Section {n} of {total}' },
+    calendarShort: { ar: 'التقويم', en: 'Calendar' }, // the calendar button on narrow phones
     driveHint: { ar: 'اسحب السير أو أدر البكرة للتنقل', en: 'Drag the belt or turn the pulley to move between sections' },
   },
 };

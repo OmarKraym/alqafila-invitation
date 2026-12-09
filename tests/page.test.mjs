@@ -80,7 +80,8 @@ function inspect(scope) {
       if (ratio < need) problems.push(`contrast ${ratio.toFixed(2)} < ${need} on "${el.textContent.trim().slice(0, 30)}"`);
     }
     if (r.right > de.clientWidth + 1 || r.left < -1) problems.push(`outside the page width: "${el.textContent.trim().slice(0, 30)}"`);
-    if (cs.overflow === 'hidden' && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) problems.push(`clipped: ${el.className}`);
+    // visually hidden on purpose (screen-reader text) is not 'clipped'
+    if (cs.overflow === 'hidden' && cs.clipPath !== 'inset(50%)' && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) problems.push(`clipped: ${el.className}`);
   }
   for (const el of document.querySelectorAll(`.bar a, .steps button, ${scope} .btn, ${scope} .map, ${scope} .contact a`)) {
     const h = el.getBoundingClientRect().height;

@@ -58,9 +58,10 @@ export function startDriveApp(opts: { debug?: boolean } = {}) {
   const track = $('#track');
   const screens = [$('#s1'), $('#s2')];
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>('.bar-tab')];
-  const prev = $<HTMLButtonElement>('#prev');
-  const next = $<HTMLButtonElement>('#next');
-  const count = $('#count');
+  // optional step buttons (the header tabs already give direct navigation)
+  const prev = document.querySelector<HTMLButtonElement>('#prev');
+  const next = document.querySelector<HTMLButtonElement>('#next');
+  const count = document.getElementById('count');
   const announce = document.getElementById('announce');
   const hud = document.getElementById('hud');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -77,11 +78,8 @@ export function startDriveApp(opts: { debug?: boolean } = {}) {
     root.style.setProperty('--belt-band', `${H - beltTop}px`);
     // the soft edge in front of the drive (see .stage in main.css)
     // bottom edge of the content. Portrait: a straight edge just above the pulley, so whole lines
-    // fade together. Landscape: the top of the prev/next pill, with the round edge around the pulley.
-    const stepsBox = document.querySelector('.steps')?.getBoundingClientRect();
-    const contentBottom = ins.mode === 'bottom'
-      ? L.cy - FLANGE * L.k - 4
-      : stepsBox && stepsBox.height ? Math.min(beltTop, stepsBox.top - 4) : beltTop;
+    // fade together. Landscape: the belt, with the round edge around the pulley.
+    const contentBottom = ins.mode === 'bottom' ? L.cy - FLANGE * L.k - 4 : beltTop;
     root.style.setProperty('--belt-top', `${contentBottom}px`);
     root.style.setProperty('--view-h', `${H}px`);
     root.style.setProperty('--axis-x', `${L.cx}px`);
@@ -94,6 +92,27 @@ export function startDriveApp(opts: { debug?: boolean } = {}) {
     ring.sizes = sizes;
   }
 
+  /**
+   * Fit each screen to the height it has, so nothing needs vertical scrolling.
+   * --fit (0.4 … 1) shrinks spacing and display sizes (title, year, images,
+   * countdown); body text keeps its size. If even 0.4 does not fit, the screen
+   * scrolls as before rather than shrinking text below a readable size.
+   */
+  function fit() {
+    for (const s of screens) {
+      const inner = s.querySelector<HTMLElement>('.screen-in');
+      if (!inner) continue;
+      const cs = getComputedStyle(s);
+      const avail = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const fits = (f: number) => { s.style.setProperty('--fit', String(f)); return inner.scrollHeight <= avail + 1; };
+      if (fits(1)) continue;
+      let lo = 0.4, hi = 1;
+      if (!fits(lo)) continue; // too small even at 0.4: keep it and let it scroll
+      for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+      fits(lo);
+    }
+  }
+
   let shown = -1;
   function render(p: number) {
     const { s, theta, stripOffset } = renderDrive(el, L, p);
@@ -102,9 +121,9 @@ export function startDriveApp(opts: { debug?: boolean } = {}) {
     if (i !== shown) {
       shown = i;
       tabs.forEach((t, k) => (k === i ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current')));
-      count.textContent = `${i + 1} / ${screens.length}`;
-      prev.disabled = i === 0;
-      next.disabled = i === screens.length - 1;
+      if (count) count.textContent = `${i + 1} / ${screens.length}`;
+      if (prev) prev.disabled = i === 0;
+      if (next) next.disabled = i === screens.length - 1;
     }
     if (hud && opts.debug) {
       const arc = PITCH_RADIUS * L.k * theta;
@@ -141,18 +160,20 @@ export function startDriveApp(opts: { debug?: boolean } = {}) {
 
   const engine = new MotionEngine({ sections: screens.length, reducedMotion: () => reduce.matches, onChange: render, onSettle: settle });
   layout();
+  fit();
+  document.fonts?.ready.then(() => fit());
   engine.jumpTo(SCREEN2_HASHES.includes(location.hash) ? 1 : 0);
 
   attachInput(engine, { stage: $('#stage'), belt: el.beltHit, pulley: el.pulleyHit }, () => L);
   tabs.forEach((t) => t.addEventListener('click', (e) => { e.preventDefault(); engine.goTo(Number(t.dataset.go)); }));
-  prev.addEventListener('click', () => engine.goTo(engine.active - 1));
-  next.addEventListener('click', () => engine.goTo(engine.active + 1));
+  prev?.addEventListener('click', () => engine.goTo(engine.active - 1));
+  next?.addEventListener('click', () => engine.goTo(engine.active + 1));
   addEventListener('hashchange', () => engine.goTo(SCREEN2_HASHES.includes(location.hash) ? 1 : 0));
 
   let resizeRaf = 0;
   addEventListener('resize', () => {
     cancelAnimationFrame(resizeRaf);
-    resizeRaf = requestAnimationFrame(() => { layout(); engine.refresh(); });
+    resizeRaf = requestAnimationFrame(() => { layout(); fit(); engine.refresh(); });
   });
   if (hud && opts.debug) hud.hidden = false;
   root.classList.add('drive-ready');

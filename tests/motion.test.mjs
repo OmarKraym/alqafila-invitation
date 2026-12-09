@@ -143,7 +143,7 @@ for (const [w, h] of SIZES) {
       // content must stay clear of the drive: scroll each screen to the end, test every text box
       const flangeR = pul.width / 2, pcx = pul.left + flangeR, pcy = pul.top + flangeR;
       const beltTop = document.querySelector('.strip-clip').getBoundingClientRect().top;
-      const steps = document.querySelector('.steps').getBoundingClientRect();
+      const steps = document.querySelector('.steps')?.getBoundingClientRect() || { left: -1, right: -1, top: -1, bottom: -1 };
       const hits = [];
       for (const s of document.querySelectorAll('.screen')) {
         s.inert = false;
@@ -175,6 +175,10 @@ for (const [w, h] of SIZES) {
     check(r.logoLeft && !r.logoMirrored, ctx, 'logo left, not mirrored');
     check(r.hits.length === 0, ctx, `content clear of pulley, belt and buttons ${r.hits.join(', ')}`);
     check(r.stepsTarget, ctx, 'controls ≥ 24 px');
+    // everything on view without vertical scrolling; the 320 px class (2016 phones) may scroll
+    const scroll = await page.evaluate(() => [...document.querySelectorAll('.screen')].map((s) => Math.max(0, s.scrollHeight - s.clientHeight)));
+    const tiny = Math.min(w, h) <= 320;
+    check(tiny || scroll.every((x) => x <= 2), ctx, tiny ? `smallest phone class: scroll allowed (${scroll.join(' / ')} px)` : `both screens fit without vertical scrolling (${scroll.join(' / ')} px)`);
     check(invariantOk(await page.evaluate(measure)), ctx, 'at rest: belt, pulley and content agree');
     const m0 = await page.evaluate(measure);
     check(m0.det > 0, ctx, 'pulley image not mirrored');
@@ -314,8 +318,8 @@ for (const [w, h] of [[390, 844], [1440, 900], [844, 390]]) {
     check(await settled(page, 1), ctx, 'arrow key toward reading direction → screen 2');
     await page.keyboard.press('Home');
     check(await settled(page, 0), ctx, 'Home → screen 1');
-    await page.click('#next');
-    check(await settled(page, 1), ctx, 'next button → screen 2');
+    await page.click('.bar-tab[data-go="1"]');
+    check(await settled(page, 1), ctx, 'header tab → screen 2');
     check(await page.evaluate(() => document.querySelector('.bar-tab[data-go="1"]').getAttribute('aria-current') === 'true'), ctx, 'tab shows current screen');
     await page.click('.bar-tab[data-go="0"]');
     check(await settled(page, 0), ctx, 'tab → screen 1');
@@ -355,7 +359,7 @@ for (const [w, h] of [[390, 844], [1440, 900], [844, 390]]) {
 for (const lang of ['ar', 'en']) {
   const ctx = `${lang} reduced-motion`;
   const { page, ctx: bctx } = await open(390, 844, lang, { reduced: true });
-  await page.click('#next');
+  await page.click('.bar-tab[data-go="1"]');
   await page.waitForTimeout(30);
   const s = await state(page);
   check(s.p === 1 && !s.moving, ctx, 'button jumps without animation');

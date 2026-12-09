@@ -35,7 +35,7 @@ def save(img, name, q=86):
     print(name, img.size, (dst / name).stat().st_size // 1024, 'KB')
 
 
-SHADOW = 0.6  # the rendered shadow on the paper, softened for an ivory page
+SHADOW = 0.0  # no shadow behind the pulley (asked: the pulley stands on its own on white)
 
 
 def soften_shadow(im):

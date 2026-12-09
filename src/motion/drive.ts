@@ -42,7 +42,7 @@ export interface Layout {
 export function computeLayout(W: number, H: number, dir: 1 | -1, safeBottom = 0): Layout {
   const short = Math.min(W, H);
   // landscape: a column on the left; portrait: a band at the bottom, kept under ~30 % of the height
-  const flangePx = W > H ? Math.max(96, Math.min(short * 0.3, 320)) : Math.max(80, Math.min(short * 0.28, H * 0.14, 320));
+  const flangePx = W > H ? Math.max(96, Math.min(short * 0.3, 320)) : Math.max(H < 600 ? 46 : 56, Math.min(short * 0.28, H * 0.105, 320));
   const k = flangePx / FLANGE;
   const cx = flangePx * 0.42;
   const cy = H - safeBottom - Math.max(10, H * 0.02) - (LAND + BELT_BACK) * k;
@@ -56,14 +56,14 @@ export function computeLayout(W: number, H: number, dir: 1 | -1, safeBottom = 0)
  * Physical left in both languages, because the pulley stays left.
  */
 /** Width of the soft edge in front of the drive, px. */
-export const fadeWidth = (L: Layout) => Math.round(Math.min(72, Math.max(32, L.W * 0.05)));
+export const fadeWidth = (L: Layout) => Math.round(Math.min(72, Math.max(28, Math.min(L.W, L.H) * 0.06)));
 
 export function contentInsets(L: Layout) {
   const fl = FLANGE * L.k;
   const fade = fadeWidth(L);
   const beltTop = L.cy + LAND * L.k - STRIP_Y1 * L.k;
-  // side: content starts after the pulley and its fade; also room for the prev/next pill above the belt
-  if (L.W > L.H) return { mode: 'side' as const, left: L.cx + fl + fade + 8, bottom: L.H - beltTop + 12 + 56 + 12, fade, beltTop };
+  // side: content starts after the pulley and its fade, and stops above the belt
+  if (L.W > L.H) return { mode: 'side' as const, left: L.cx + fl + fade + 8, bottom: L.H - beltTop + 12, fade, beltTop };
   return { mode: 'bottom' as const, left: 0, bottom: L.H - (L.cy - fl) + 12, fade, beltTop };
 }
 

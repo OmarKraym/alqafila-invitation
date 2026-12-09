@@ -32,6 +32,12 @@ const ICONS = {
   globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>'),
   mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>'),
   map: svg('<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  // fields of activity (drawn for this page: line icons, 24 px grid)
+  bearings: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="5.8" r="1.4"/><circle cx="17.4" cy="8.9" r="1.4"/><circle cx="17.4" cy="15.1" r="1.4"/><circle cx="12" cy="18.2" r="1.4"/><circle cx="6.6" cy="15.1" r="1.4"/><circle cx="6.6" cy="8.9" r="1.4"/>'),
+  belts: svg('<path d="M6.5 7.5h11a4.5 4.5 0 0 1 0 9h-11a4.5 4.5 0 0 1 0-9Z"/><circle cx="6.5" cy="12" r="2"/><circle cx="17.5" cy="12" r="2"/>'),
+  crusher: svg('<path d="M4 3.5 9 20h6l5-16.5"/><path d="M8 9.5h8M9.8 15h4.4"/><path d="M3 20.5h18"/>'),
+  equipment: svg('<path d="M14.7 6.3a4 4 0 0 0-5.3 5.3L3.5 17.5a1.8 1.8 0 0 0 2.5 2.5l5.9-5.9a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.3-.4-.4-2.3 2.7-2.3Z"/>'),
+  field: svg('<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 12h6"/>'),
 };
 
 /* ------------------------------------------------------------------ values */
@@ -136,7 +142,7 @@ function inviteScreen(content, ctx) {
   const span = eventSpan(content, mode);
   const actions = [
     isShown(wa, mode) && `<a class="btn btn--primary" href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(wa)}>${ICONS.whatsapp}${esc(t(content.ui.ctaBook, lang))}</a>`,
-    span && `<a class="btn btn--secondary" href="${assetBase}invite.ics" download="alqafila-invitation.ics">${ICONS.calendar}${esc(t(content.ui.ctaCalendar, lang))}</a>`,
+    span && `<a class="btn btn--secondary" href="${assetBase}invite.ics" download="alqafila-invitation.ics" aria-label="${esc(t(content.ui.ctaCalendar, lang))}">${ICONS.calendar}<span class="btn__long">${esc(t(content.ui.ctaCalendar, lang))}</span><span class="btn__short">${esc(t(content.screens.calendarShort, lang))}</span></a>`,
   ].filter(Boolean);
 
   // the visit sheet: laid out like the title block of a drawing
@@ -168,12 +174,12 @@ function inviteScreen(content, ctx) {
     <div class="invite__intro">
       ${title}
       ${lead}
-      ${actions.length ? `<div class="actions">${actions.join('')}</div>` : ''}
     </div>
-    <div class="invite__sheet">
+    <div class="invite__facts">
       ${sheet}
       ${countdown(content, mode, lang)}
     </div>
+    ${actions.length ? `<div class="actions">${actions.join('')}</div>` : ''}
   </div>
 </section>`;
 }
@@ -220,8 +226,8 @@ function companyScreen(content, ctx) {
     <div class="company__text">
       <h2 class="title" id="s2-title" tabindex="-1">${esc(fill(t(a.heading, lang), { year }))}</h2>
       ${bio}
-      ${fields.length ? `<h3 class="subhead">${esc(t(a.fieldsHeading, lang))}</h3><ul class="fields">${fields.map((f) => `<li${draft(f)}>${esc(t(f.text, lang))}</li>`).join('')}</ul>` : ''}
-      ${ms.length ? `<h3 class="subhead">${esc(t(content.history.heading, lang))}</h3><ol class="timeline">${ms.map((m) => `<li${draft(m)}><span class="timeline__year num">${esc(m.year)}</span><span>${esc(t(m.text, lang))}</span></li>`).join('')}</ol>` : ''}
+      ${fields.length ? `<h3 class="subhead">${esc(t(a.fieldsHeading, lang))}</h3><ul class="fields">${fields.map((f) => `<li${draft(f)}><span class="fields__icon" aria-hidden="true">${ICONS[f.key] || ICONS.field}</span><span>${esc(t(f.text, lang))}</span></li>`).join('')}</ul>` : ''}
+      ${ms.length ? `<h3 class="subhead">${esc(t(content.history.heading, lang))}</h3><ol class="timeline">${ms.map((m) => `<li${draft(m)}><span class="timeline__year num">${esc(m.year)}</span><span class="timeline__text">${esc(t(m.text, lang))}</span></li>`).join('')}</ol>` : ''}
       ${brandBlock}
       ${links.length ? `<p class="contact">${links.join('')}</p>` : ''}
     </div>
@@ -232,7 +238,6 @@ function companyScreen(content, ctx) {
 /** The drive (pulley + belt) and the step buttons. Images are set by the script; without it the drive stays hidden. */
 function drive(content, { lang }) {
   const sc = content.screens;
-  const total = sc.tabs.length;
   return `
 <div class="drive" id="drive" aria-hidden="true">
   <div class="belt-shadow"></div>
@@ -241,11 +246,6 @@ function drive(content, { lang }) {
   <div class="strip-clip"><div class="strip"></div></div>
   <div class="pulley-hit" title="${esc(t(sc.driveHint, lang))}"></div>
   <div class="belt-hit" title="${esc(t(sc.driveHint, lang))}"></div>
-</div>
-<div class="steps" data-no-drag>
-  <button type="button" class="step" id="prev" aria-label="${esc(t(sc.prev, lang))}" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <span class="step-count num" id="count" aria-hidden="true">1 / ${total}</span>
-  <button type="button" class="step" id="next" aria-label="${esc(t(sc.next, lang))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 </div>
 <p class="sr-only" id="announce" aria-live="polite" data-template="${esc(t(sc.position, lang))}"></p>
 <pre class="hud" id="hud" hidden></pre>`;
