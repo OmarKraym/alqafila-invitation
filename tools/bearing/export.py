@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
+name = sys.argv[3] if len(sys.argv) > 3 else 'bearing'  # file prefix, e.g. bearing-en
 im = Image.open(src).convert('RGBA')
 solid = im.split()[3].point(lambda a: 255 if a > 200 else 0).getbbox()
 arr = np.asarray(im).astype(np.float32)
@@ -36,5 +37,5 @@ shadow_only = a[..., 3] < 250
 a[..., 3] = np.where(shadow_only, a[..., 3] * fade, a[..., 3])
 sq = Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
 for size in (600, 1200, 1800):
-    sq.resize((size, size), Image.LANCZOS).save(out / f'bearing-{size}.webp', 'WEBP', quality=88, method=6)
+    sq.resize((size, size), Image.LANCZOS).save(out / f'{name}-{size}.webp', 'WEBP', quality=88, method=6)
 print('solid bbox', solid, '-> square', side)

@@ -23,6 +23,7 @@ ap.add_argument('--size', type=int, default=1800)
 ap.add_argument('--samples', type=int, default=160)
 ap.add_argument('--yaw', type=float, default=27.0)
 ap.add_argument('--elev', type=float, default=7.0)
+ap.add_argument('--mirror', action='store_true', help='turn the bearing the other way and mirror the lights (engraving stays readable)')
 args = ap.parse_args()
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -231,7 +232,8 @@ bpy.data.objects.remove(cutter)
 cage.data.set_sharp_from_angle(angle=math.radians(30))
 
 # Stand the bearing on its edge, front face toward the camera, turned a little.
-group.rotation_euler = (math.radians(90), 0, math.radians(args.yaw))
+yaw = -args.yaw if args.mirror else args.yaw
+group.rotation_euler = (math.radians(90), 0, math.radians(yaw))
 group.location = (0, 0, Ro)
 
 # ---------------------------------------------------------------- stage
@@ -244,6 +246,8 @@ ground.is_shadow_catcher = True
 scene.collection.objects.link(ground)
 
 def area(name, loc, size, power, size_y=None):
+    if args.mirror:
+        loc = (-loc[0], loc[1], loc[2])
     ld = bpy.data.lights.new(name, 'AREA')
     ld.energy = power
     ld.shape = 'RECTANGLE'

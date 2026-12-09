@@ -85,4 +85,7 @@ node tools/bearing/engraving.mjs
 python3 tools/bearing/emblem_mask.py public/assets/alqafila-emblem.png
 python3.11 tools/bearing/render.py --size 1800 --samples 96   # Blender as a module: pip install bpy
 python3 tools/bearing/export.py tools/bearing/out/bearing.png public/assets
+# English page: the bearing turned the other way (lights mirrored, engraving still readable)
+python3.11 tools/bearing/render.py --mirror --out tools/bearing/out/bearing-mirror.png --size 1800 --samples 96
+python3 tools/bearing/export.py tools/bearing/out/bearing-mirror.png public/assets bearing-en
 ```

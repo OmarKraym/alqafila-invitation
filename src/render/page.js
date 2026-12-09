@@ -107,6 +107,9 @@ function hero(content, ctx) {
   const value = isShown(h.valueProp, mode) ? `<p class="hero__value"${draft(h.valueProp)}>${esc(t(h.valueProp.value, lang))}</p>` : '';
   const canBook = isShown(content.contact.whatsapp, mode);
   const span = eventSpan(content, mode);
+  // English page: the same bearing rendered turned the other way (a true mirror
+  // would reverse the engraved lettering, so it is rendered, not flipped).
+  const img = lang === 'en' ? 'bearing-en' : 'bearing';
   const actions = [
     canBook && `<a class="btn btn--primary" href="#booking">${esc(t(content.ui.ctaBook, lang))}${ICONS.arrowDown}</a>`,
     span && `<a class="btn btn--secondary" href="${assetBase}invite.ics" download="alqafila-invitation.ics">${ICONS.calendar}${esc(t(content.ui.ctaCalendar, lang))}</a>`,
@@ -121,8 +124,8 @@ function hero(content, ctx) {
       ${countdown(content, mode, lang)}
     </div>
     <figure class="hero__media">
-      <img src="${assetBase}assets/bearing-1200.webp"
-        srcset="${assetBase}assets/bearing-600.webp 600w, ${assetBase}assets/bearing-1200.webp 1200w, ${assetBase}assets/bearing-1800.webp 1800w"
+      <img src="${assetBase}assets/${img}-1200.webp"
+        srcset="${assetBase}assets/${img}-600.webp 600w, ${assetBase}assets/${img}-1200.webp 1200w, ${assetBase}assets/${img}-1800.webp 1800w"
         sizes="(min-width: 900px) 440px, 80vw" width="1200" height="1200" fetchpriority="high"
         alt="${esc(t(content.ui.bearingLabel, lang))}">
     </figure>
