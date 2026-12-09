@@ -1,12 +1,14 @@
 import { defineConfig } from 'vite';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { renderPage, renderTitle } from './src/render/page.js';
+import { renderPage, renderTitle, renderIcs } from './src/render/page.js';
 import content from './src/content.js';
 
+const SITE_URL = 'https://omarkraym.github.io/alqafila-invitation/';
+
 /**
- * The page text is rendered into index.html at build time, so it shows
- * before any JavaScript runs.
+ * The page text is rendered into index.html (Arabic) and en/index.html
+ * (English) at build time, so it shows before any JavaScript runs.
  *   npm run dev   → preview mode: unconfirmed fields shown and marked
  *   npm run build → public mode: unconfirmed fields left out
  * INVITE_FIXTURE=longest|timeline swaps in a test fixture (tests only).
@@ -19,15 +21,32 @@ async function loadContent() {
   return mod.default;
 }
 
+const isEnglishPage = (file) => /[\\/]en[\\/]index\.html$/.test(file);
+const isAdminPage = (file) => /[\\/]admin[\\/]/.test(file);
+
 function invitationHtml() {
   return {
     name: 'alqafila-render-invitation',
     async transformIndexHtml(html, ctx) {
+      if (isAdminPage(ctx.filename)) return html;
       const data = await loadContent();
       const mode = process.env.INVITE_MODE || (ctx.server ? 'preview' : 'public');
+      const lang = isEnglishPage(ctx.filename) ? 'en' : 'ar';
+      const assetBase = lang === 'en' ? '../' : '';
       return html
-        .replace(/<!--app-->[\s\S]*?<!--\/template-note-->/, renderPage(data, { mode }))
-        .replace(/<title data-title>[^<]*<\/title>/, `<title>${renderTitle(data)}</title>`);
+        .replace(/<!--app-->[\s\S]*?<!--\/template-note-->/, renderPage(data, { mode, lang, assetBase }))
+        .replace(/<title data-title>[^<]*<\/title>/, `<title>${renderTitle(data, lang)}</title>`);
+    },
+    // «أضف إلى التقويم»: an .ics file built from the confirmed dates
+    async generateBundle() {
+      const ics = renderIcs(await loadContent(), SITE_URL);
+      if (ics) this.emitFile({ type: 'asset', fileName: 'invite.ics', source: ics });
+    },
+    configureServer(server) {
+      server.middlewares.use('/invite.ics', async (_req, res) => {
+        res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+        res.end(renderIcs(await loadContent(), SITE_URL) || '');
+      });
     },
   };
 }
@@ -45,7 +64,7 @@ function openableFromDisk() {
       order: 'post',
       handler(html, ctx) {
         // Only the invitation page; the admin page is used online and stays a module.
-        if (!/(^|[\\/])index\.html$/.test(ctx.filename) || /[\\/]admin[\\/]/.test(ctx.filename)) return html;
+        if (!/(^|[\\/])index\.html$/.test(ctx.filename) || isAdminPage(ctx.filename)) return html;
         let out = html.replace(/\s+crossorigin(="[^"]*")?/g, '');
         const chunk = ctx.chunk;
         if (!chunk || chunk.imports.length || chunk.dynamicImports.length) return out;
@@ -71,6 +90,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        en: fileURLToPath(new URL('./en/index.html', import.meta.url)),
         admin: fileURLToPath(new URL('./admin/index.html', import.meta.url)),
       },
     },

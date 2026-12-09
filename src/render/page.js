@@ -1,282 +1,303 @@
 /**
- * Renders both screens to HTML at build time (see vite.config.js).
- * Pure functions: same output in Node and in the browser.
+ * Renders the invitation page to HTML at build time (see vite.config.js),
+ * and inside the control panel's live preview. Pure functions.
  *
- * mode 'public'  → only confirmed fields
- * mode 'preview' → every field; unconfirmed ones are marked as drafts
+ * renderPage(content, { mode, lang, assetBase, otherLangHref })
+ *   mode 'public'  → only confirmed fields
+ *   mode 'preview' → every field; unconfirmed ones are marked as drafts
+ *   lang 'ar' | 'en'
  */
 
 const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const LOCALE = { ar: 'ar-LY-u-nu-latn', en: 'en-GB' };
-
 const isShown = (field, mode) => !!field && (field.confirmed || mode === 'preview');
-const draftAttr = (field) => (field && !field.confirmed ? ' data-draft' : '');
+const draft = (field) => (field && !field.confirmed ? ' data-draft' : '');
+const t = (obj, lang) => (obj && typeof obj === 'object' ? obj[lang] ?? obj.ar : obj);
 
-/** Arabic text, then English text, each with its own direction. */
-export function bi(ar, en, { tag = 'span', cls = '', arCls = '', enCls = '' } = {}) {
-  return (
-    `<${tag} class="bi ${cls}">` +
-    `<span class="bi__ar ${arCls}" lang="ar" dir="rtl">${esc(ar)}</span>` +
-    `<span class="bi__en ${enCls}" lang="en" dir="ltr">${esc(en)}</span>` +
-    `</${tag}>`
-  );
-}
+/* ------------------------------------------------------------------ icons */
 
-/** Bilingual label on one line: «عربي | English». */
-export function biInline(text, cls = '') {
-  return (
-    `<span class="bi-inline ${cls}">` +
-    `<span lang="ar" dir="rtl">${esc(text.ar)}</span>` +
-    `<span class="bi-inline__sep" aria-hidden="true"></span>` +
-    `<span lang="en" dir="ltr">${esc(text.en)}</span>` +
-    `</span>`
-  );
-}
-
-function formatDates({ start, end }, month = 'long') {
-  const s = new Date(`${start}T00:00:00Z`);
-  const e = new Date(`${end || start}T00:00:00Z`);
-  const out = {};
-  for (const lang of ['ar', 'en']) {
-    // Arabic month names have no short form.
-    const f = new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: lang === 'ar' ? 'long' : month, year: 'numeric', timeZone: 'UTC' });
-    out[lang] = +s === +e ? f.format(s) : f.formatRange(s, e);
-  }
-  return out;
-}
-
-/** Date with a long English form for wide screens and a short one for narrow ones. */
-function datesHtml(value) {
-  const long = formatDates(value, 'long');
-  const short = formatDates(value, 'short');
-  if (long.en === short.en) return bi(long.ar, long.en, { cls: 'plate__pair' });
-  return (
-    `<span class="bi plate__pair">` +
-    `<span class="bi__ar" lang="ar" dir="rtl">${esc(long.ar)}</span>` +
-    `<span class="bi__en" lang="en" dir="ltr"><span class="when-wide">${esc(long.en)}</span><span class="when-narrow">${esc(short.en)}</span></span>` +
-    `</span>`
-  );
-}
-
-/** A value shown once (shared) or in both languages. Shared values are isolated LTR. */
-function valueHtml(value, { big = false } = {}) {
-  if (typeof value === 'string') {
-    // Narrow no-break spaces keep "10:00 – 18:00" together unless it truly cannot fit.
-    const tidy = value.replace(/ ([–-]) /g, '\u202F$1\u202F');
-    return `<bdi class="plate__shared${big ? ' plate__shared--big' : ''}" dir="ltr">${esc(tidy)}</bdi>`;
-  }
-  return bi(value.ar, value.en, { cls: 'plate__pair' });
-}
-
+const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const ICONS = {
-  down: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  up: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 10 8 5.5 12.5 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  pin: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0C3.5 10.3 8 14.5 8 14.5Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="6.7" r="1.6" fill="currentColor"/></svg>',
-  // Plate field icons: thin line, 16px grid
-  dates: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
-  hours: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.8V8l2.2 1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
-  venue: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0C3.5 10.3 8 14.5 8 14.5Z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="6.7" r="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
-  hall: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 14V6l6-4 6 4v8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 14v-4h4v4M1.5 14h13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
-  booth: '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 14.5V2M3.5 2.5h8.5l-2 3 2 3H3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+  venue: svg('<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  booth: svg('<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6M2 21h20"/>'),
+  dates: svg('<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>'),
+  hours: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2.5"/>'),
+  calendar: svg('<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M12 13v5M9.5 15.5h5"/>'),
+  arrowDown: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  whatsapp: svg('<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.3-2-1-1 .8a4 4 0 0 1-2.2-2.2l.8-1-1-2L9 9.5Z"/>'),
+  globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>'),
+  mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/>'),
+  map: svg('<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>'),
 };
 
-function logo(content, { small = false } = {}) {
-  const alt = `${content.company.name.ar} — AL-QAFILA CO. (J.S.C)`;
-  return `<img class="logo${small ? ' logo--small' : ''}" src="assets/alqafila-logo.webp" width="1040" height="464" alt="${esc(alt)}" decoding="async">`;
+/* ------------------------------------------------------------------ values */
+
+function formatDates({ start, end }, lang) {
+  const s = new Date(`${start}T00:00:00Z`);
+  const e = new Date(`${end || start}T00:00:00Z`);
+  const f = new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return +s === +e ? f.format(s) : f.formatRange(s, e);
 }
 
-/* ---------- Plate (event details) ---------- */
+/** "10:00 – 18:00" → ['10:00', '18:00'] */
+export const times = (v) => (typeof v === 'string' ? v.match(/\b\d{1,2}:\d{2}\b/g) || [] : []).map((x) => x.padStart(5, '0'));
 
-// Fields in reading order, with layout hints.
-// span: wanted columns in the 3-column plate (portrait); land: landscape phones.
-const PLATE_FIELDS = [
-  { key: 'dates', weight: '1.35fr', span: 2, land: 1 },
-  { key: 'hours', weight: '1fr', span: 1, land: 1 },
-  { key: 'venue', weight: '1.7fr', span: 3, land: 2 },
-  { key: 'hall', weight: '0.55fr', span: 1, land: 1 },
-  { key: 'booth', weight: '0.95fr', span: 2, land: 1, booth: true },
-];
-const LAND_ORDER = ['dates', 'hours', 'hall', 'venue', 'booth'];
-
-/** Packs items into rows of `cols`; widens an item when the next one
- *  does not fit, so no row is left with a hole. */
-function pack(wanted, cols) {
-  const spans = [...wanted];
-  let used = 0;
-  spans.forEach((span, i) => {
-    if (used + span > cols) {
-      spans[i - 1] += cols - used;
-      used = 0;
-    }
-    used = (used + span) % cols;
-  });
-  if (used) spans[spans.length - 1] += cols - used;
-  return spans;
-}
-
-function plate(content, mode) {
+/** Start and end of the exhibition as ISO strings with the event's UTC offset. */
+export function eventSpan(content, mode = 'public') {
   const ev = content.event;
-  const items = PLATE_FIELDS.filter((f) => isShown(ev[f.key], mode)).map((f) => ({ ...f, field: ev[f.key] }));
-  if (!items.length) return '';
-  const spans = pack(items.map((i) => i.span), 3);
-  const landItems = [...items].sort((a, b) => LAND_ORDER.indexOf(a.key) - LAND_ORDER.indexOf(b.key));
-  const landSpans = pack(landItems.map((i) => i.land), 3);
-  const wideCols = items.map((i) => i.weight).join(' ');
-  const map = ev.mapUrl;
-  const mapLink =
-    isShown(map, mode) && map.value
-      ? `<a class="map-link" href="${esc(map.value)}" target="_blank" rel="noopener noreferrer"${draftAttr(map)}>${ICONS.pin}${biInline(content.ui.viewMap)}</a>`
-      : '';
-  const cells = items
-    .map((it, i) => {
-      const li = landItems.indexOf(it);
-      const value = it.key === 'dates' ? datesHtml(it.field.value) : valueHtml(it.field.value, { big: it.booth });
-      // The map link sits on the venue's label line, at its end.
-      const extra = it.key === 'venue' ? mapLink : '';
-      return (
-        `<div class="plate__item plate__item--${it.key}" style="--span:${spans[i]};--span-land:${landSpans[li]};--order-land:${li}"${draftAttr(it.field)}>` +
-        `<dt><span class="plate__icon">${ICONS[it.key] || ''}</span>${biInline(it.field.label, 'plate__label')}</dt>${extra}` +
-        `<dd>${value}</dd>` +
-        `</div>`
-      );
-    })
-    .join('');
-  return `<dl class="plate" style="--plate-wide-cols:${wideCols}">${cells}</dl>`;
-}
-
-/* ---------- Countdown ---------- */
-
-/** Times like "10:00 – 18:00" → ['10:00', '18:00']. */
-const times = (v) => (typeof v === 'string' ? v.match(/\b\d{1,2}:\d{2}\b/g) || [] : []).map((t) => t.padStart(5, '0'));
-
-/**
- * Countdown to the first day (at the opening hour, local event time).
- * Rendered hidden; src/countdown.js shows and updates it in the browser.
- */
-function countdownHtml(content, mode) {
-  const ev = content.event;
-  const ui = content.ui.countdown;
-  if (!ev.countdown?.enabled || !ui || !isShown(ev.dates, mode) || !ev.dates.value?.start) return '';
+  if (!isShown(ev.dates, mode) || !ev.dates.value?.start) return null;
   const tz = ev.timezone || '+02:00';
   const [open = '00:00', close] = isShown(ev.hours, mode) ? times(ev.hours.value) : [];
-  const start = `${ev.dates.value.start}T${open}:00${tz}`;
-  const end = `${ev.dates.value.end || ev.dates.value.start}T${close || '23:59'}:00${tz}`;
-  const unit = (key) =>
-    `<span class="countdown__unit"><bdi class="countdown__num" dir="ltr" data-unit="${key}">00</bdi>` +
-    `<span class="countdown__label"><span lang="ar" dir="rtl">${esc(ui.units[key].ar)}</span><span lang="en" dir="ltr">${esc(ui.units[key].en)}</span></span></span>`;
+  return {
+    start: `${ev.dates.value.start}T${open}:00${tz}`,
+    end: `${ev.dates.value.end || ev.dates.value.start}T${close || '23:59'}:00${tz}`,
+  };
+}
+
+/** Shared values like "B-12" or "10:00 – 18:00" stay left-to-right inside Arabic text. */
+const ltr = (v) => `<bdi dir="ltr" class="num">${esc(String(v).replace(/ ([–-]) /g, ' $1 '))}</bdi>`;
+
+const waDigits = (v) => String(v || '').replace(/\D/g, '');
+const waLink = (content, lang) => {
+  const c = content.contact;
+  const msg = t(c.whatsappMessage, lang);
+  return `https://wa.me/${waDigits(c.whatsapp.value)}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`;
+};
+
+/* ------------------------------------------------------------------ blocks */
+
+function topbar(content, { lang, assetBase, otherLangHref, mode }) {
+  const other = lang === 'ar' ? 'en' : 'ar';
+  const alt = `${content.company.name.ar} — AL-QAFILA CO. (J.S.C)`;
+  return `
+<header class="topbar">
+  <div class="wrap topbar__in">
+    <img class="logo" src="${assetBase}assets/alqafila-logo.webp" width="1040" height="464" alt="${esc(alt)}" decoding="async">
+    ${mode === 'preview' ? `<span class="draft-tag">${lang === 'ar' ? 'معاينة' : 'Preview'}</span>` : ''}
+    <a class="lang-switch" href="${esc(otherLangHref)}" hreflang="${other}" lang="${other}">${esc(content.ui.langName[other])}</a>
+  </div>
+</header>`;
+}
+
+function countdown(content, mode, lang) {
+  const span = eventSpan(content, mode);
+  const ui = content.ui.countdown;
+  if (!span || !content.event.countdown?.enabled || !ui) return '';
+  const unit = (k) =>
+    `<span class="countdown__unit"><span class="countdown__num num" data-unit="${k}">00</span><span class="countdown__label">${esc(t(ui.units[k], lang))}</span></span>`;
   return (
-    `<div class="countdown" data-countdown data-start="${esc(start)}" data-end="${esc(end)}" data-label="${esc(ui.caption.ar)} | ${esc(ui.caption.en)}" role="timer" hidden${draftAttr(ev.dates)}>` +
-    `<p class="countdown__caption">${biInline(ui.caption)}</p>` +
+    `<div class="countdown" data-countdown data-start="${esc(span.start)}" data-end="${esc(span.end)}" data-label="${esc(t(ui.caption, lang))}" role="timer" hidden${draft(content.event.dates)}>` +
+    `<p class="countdown__caption">${esc(t(ui.caption, lang))}</p>` +
     `<div class="countdown__tiles" data-tiles>${['d', 'h', 'm', 's'].map(unit).join('')}</div>` +
-    `<p class="countdown__open" data-open hidden><span class="countdown__dot" aria-hidden="true"></span>${biInline(ui.open)}</p>` +
+    `<p class="countdown__open" data-open hidden><span class="countdown__dot" aria-hidden="true"></span>${esc(t(ui.open, lang))}</p>` +
     `</div>`
   );
 }
 
-/* ---------- Screen 1 ---------- */
-
-function invitationText(content, mode) {
-  const nameField = content.event.name;
-  const hasName = isShown(nameField, mode);
-  const lead = hasName ? content.invitation.lead : content.invitation.leadWithoutName;
-  const name = hasName ? nameField.value : null;
-  const ar =
-    `<p class="lead" lang="ar" dir="rtl"><span class="lead__intro">${esc(lead.ar)}</span>` +
-    (name ? ` <strong class="expo-name expo-name--ar"${draftAttr(nameField)}>${esc(name.ar)}</strong>` : '') +
-    `</p>`;
-  const en =
-    `<p class="lead lead--en" lang="en" dir="ltr"><span class="lead__intro">${esc(lead.en)}</span>` +
-    (name ? ` <strong class="expo-name expo-name--en"${draftAttr(nameField)}>${esc(name.en)}</strong>` : '') +
-    `</p>`;
-  // Long names get a slightly smaller size (never below the CSS minimum).
-  const len = name ? Math.max(name.ar.length, name.en.length * 0.9) : 0;
-  const scale = Math.min(1, Math.max(0.8, 1 - (len - 32) * 0.0055)).toFixed(3);
-  return `<h1 class="invite__title" id="invite-title" style="--name-scale:${scale}">${ar}${en}</h1>`;
-}
-
-function invitationScreen(content, mode) {
-  const ui = content.ui;
-  const previewTag =
-    mode === 'preview' ? `<span class="preview-tag" role="note">${biInline(ui.preview)}</span>` : '';
+function hero(content, ctx) {
+  const { mode, lang, assetBase } = ctx;
+  const ev = content.event;
+  const h = content.hero;
+  const name = isShown(ev.name, mode) ? t(ev.name.value, lang) : '';
+  const title = name
+    ? `${esc(t(h.headline, lang))} <span class="hero__expo"${draft(ev.name)}>${esc(name)}</span>`
+    : esc(t(h.headlineWithoutName, lang));
+  const value = isShown(h.valueProp, mode) ? `<p class="hero__value"${draft(h.valueProp)}>${esc(t(h.valueProp.value, lang))}</p>` : '';
+  const canBook = isShown(content.contact.whatsapp, mode);
+  const span = eventSpan(content, mode);
+  const actions = [
+    canBook && `<a class="btn btn--primary" href="#booking">${esc(t(content.ui.ctaBook, lang))}${ICONS.arrowDown}</a>`,
+    span && `<a class="btn btn--secondary" href="${assetBase}invite.ics" download="alqafila-invitation.ics">${ICONS.calendar}${esc(t(content.ui.ctaCalendar, lang))}</a>`,
+  ].filter(Boolean);
   return `
-<section class="screen screen--invite" id="invitation" aria-labelledby="invite-title">
-  <div class="invite">
-    <header class="invite__brand">${countdownHtml(content, mode)}${logo(content)}${previewTag}</header>
-    <div class="invite__text">${invitationText(content, mode)}</div>
-    <figure class="bearing">
-      <img class="bearing__img" src="assets/bearing-1200.webp"
-        srcset="assets/bearing-600.webp 600w, assets/bearing-1200.webp 1200w, assets/bearing-1800.webp 1800w"
-        sizes="(min-aspect-ratio: 5/4) 45vw, 70vh" width="1200" height="1200" fetchpriority="high"
-        alt="${esc(ui.bearingLabel.ar)} — ${esc(ui.bearingLabel.en)}">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div class="hero__text">
+      <h1 class="hero__title" id="hero-title">${title}</h1>
+      ${value}
+      ${actions.length ? `<div class="hero__actions">${actions.join('')}</div>` : ''}
+      ${countdown(content, mode, lang)}
+    </div>
+    <figure class="hero__media">
+      <img src="${assetBase}assets/bearing-1200.webp"
+        srcset="${assetBase}assets/bearing-600.webp 600w, ${assetBase}assets/bearing-1200.webp 1200w, ${assetBase}assets/bearing-1800.webp 1800w"
+        sizes="(min-width: 900px) 440px, 80vw" width="1200" height="1200" fetchpriority="high"
+        alt="${esc(t(content.ui.bearingLabel, lang))}">
     </figure>
-    ${plate(content, mode)}
-    <nav class="screen__actions" aria-label="${esc(ui.toHistory.ar)} | ${esc(ui.toHistory.en)}">
-      <a class="pill pill--next" href="#history" data-nav="history">${biInline(ui.toHistory)}${ICONS.down}</a>
-    </nav>
   </div>
 </section>`;
 }
 
-/* ---------- Screen 2 ---------- */
+function details(content, { mode, lang }) {
+  const ev = content.event;
+  const cards = [];
+  if (isShown(ev.venue, mode)) {
+    const map = isShown(ev.mapUrl, mode) && ev.mapUrl.value
+      ? `<a class="fact__link" href="${esc(ev.mapUrl.value)}" target="_blank" rel="noopener noreferrer"${draft(ev.mapUrl)}>${ICONS.map}${esc(t(content.ui.viewMap, lang))}</a>`
+      : '';
+    cards.push(['venue', t(ev.venue.label, lang), `<span${draft(ev.venue)}>${esc(t(ev.venue.value, lang))}</span>${map}`]);
+  }
+  const hall = isShown(ev.hall, mode) ? ev.hall : null;
+  const booth = isShown(ev.booth, mode) ? ev.booth : null;
+  if (hall || booth) {
+    const parts = [
+      hall && `<span${draft(hall)}>${esc(t(hall.label, lang))} ${ltr(hall.value)}</span>`,
+      booth && `<span class="fact__booth"${draft(booth)}>${esc(t(booth.label, lang))} ${ltr(booth.value)}</span>`,
+    ].filter(Boolean);
+    cards.push(['booth', t(content.ui.hallBooth, lang), parts.join('<span class="fact__sep" aria-hidden="true">–</span>')]);
+  }
+  if (isShown(ev.dates, mode)) cards.push(['dates', t(ev.dates.label, lang), `<span${draft(ev.dates)}>${esc(formatDates(ev.dates.value, lang))}</span>`]);
+  if (isShown(ev.hours, mode)) cards.push(['hours', t(ev.hours.label, lang), `<span${draft(ev.hours)}>${ltr(ev.hours.value)}</span>`]);
+  if (!cards.length) return '';
+  return `
+<section class="section" id="details" aria-labelledby="details-title">
+  <div class="wrap">
+    <h2 class="section__title" id="details-title">${esc(t(content.ui.detailsHeading, lang))}</h2>
+    <dl class="facts">
+      ${cards
+        .map(([key, label, value]) => `<div class="fact fact--${key}"><dt class="fact__label">${ICONS[key]}${esc(label)}</dt><dd class="fact__value">${value}</dd></div>`)
+        .join('')}
+    </dl>
+  </div>
+</section>`;
+}
 
-function historyScreen(content, mode) {
+function solutions(content, { mode, lang }) {
+  const s = content.solutions;
+  const items = (s?.items || []).filter((i) => isShown(i, mode));
+  if (!items.length) return '';
+  return `
+<section class="section" id="solutions" aria-labelledby="solutions-title">
+  <div class="wrap">
+    <h2 class="section__title" id="solutions-title">${esc(t(s.heading, lang))}</h2>
+    <ul class="cards">
+      ${items.map((i) => `<li class="card"${draft(i)}><h3 class="card__title">${esc(t(i.title, lang))}</h3><p class="card__text">${esc(t(i.text, lang))}</p></li>`).join('')}
+    </ul>
+  </div>
+</section>`;
+}
+
+function booking(content, { mode, lang }) {
+  const wa = content.contact.whatsapp;
+  if (!isShown(wa, mode)) return '';
+  const b = content.booking;
+  return `
+<section class="section section--booking" id="booking" aria-labelledby="booking-title" tabindex="-1">
+  <div class="wrap booking">
+    <div>
+      <h2 class="section__title" id="booking-title">${esc(t(b.heading, lang))}</h2>
+      <p class="booking__text">${esc(t(b.text, lang))}</p>
+    </div>
+    <a class="btn btn--primary btn--large" href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(wa)}>${ICONS.whatsapp}${esc(t(content.ui.whatsappButton, lang))}</a>
+  </div>
+</section>`;
+}
+
+function history(content, { mode, lang }) {
   const h = content.history;
   const ms = h.milestones.filter((m) => m.confirmed || mode === 'preview');
-  const single = ms.length <= 1;
-  const first = ms[0];
-  let body;
-  if (single && first) {
-    body = `
-    <div class="anchor" aria-hidden="true"><span class="anchor__year" dir="ltr"><span>${esc(String(first.year).slice(0, 2))}</span><span>${esc(String(first.year).slice(2))}</span></span></div>
-    <ol class="timeline timeline--single">
-      <li class="milestone"${draftAttr(first)}>
-        <span class="milestone__marker" aria-hidden="true"></span>
-        <p class="milestone__text" lang="ar" dir="rtl"><span class="milestone__year">${esc(first.year)}م</span> — ${esc(first.text.ar)}</p>
-        <p class="milestone__text milestone__text--en" lang="en" dir="ltr"><span class="milestone__year">${esc(first.year)}</span> — ${esc(first.text.en)}</p>
-      </li>
-    </ol>`;
-  } else if (ms.length) {
-    body = `
-    <ol class="timeline timeline--multi" style="--count:${ms.length}">
-      ${ms
-        .map(
-          (m, i) => `<li class="milestone${i === 0 ? ' milestone--anchor' : ''}"${draftAttr(m)}>
-        <span class="milestone__marker" aria-hidden="true"></span>
-        <span class="milestone__big" dir="ltr">${esc(m.year)}</span>
-        <div class="milestone__body">
-          <p class="milestone__text" lang="ar" dir="rtl">${esc(m.text.ar)}</p>
-          <p class="milestone__text milestone__text--en" lang="en" dir="ltr">${esc(m.text.en)}</p>
-        </div>
-      </li>`
-        )
-        .join('')}
-    </ol>`;
-  } else {
-    body = '';
-  }
+  if (!ms.length) return '';
   return `
-<section class="screen screen--history" id="history" aria-labelledby="history-title">
-  <div class="history${single ? ' history--single' : ' history--multi'}">
-    <header class="history__head">
-      <h2 class="history__title" id="history-title" tabindex="-1">${bi(h.heading.ar, h.heading.en)}</h2>
-      ${logo(content, { small: true })}
-    </header>
-    ${body}
-    <nav class="screen__actions" aria-label="${esc(content.ui.toInvitation.ar)} | ${esc(content.ui.toInvitation.en)}">
-      <a class="pill pill--next" href="#invitation" data-nav="invitation">${biInline(content.ui.toInvitation)}${ICONS.up}</a>
-    </nav>
+<section class="section" id="history" aria-labelledby="history-title">
+  <div class="wrap">
+    <h2 class="section__title" id="history-title">${esc(t(h.heading, lang))}</h2>
+    <ol class="timeline">
+      ${ms.map((m) => `<li class="timeline__item"${draft(m)}><span class="timeline__year num">${esc(m.year)}</span><span class="timeline__text">${esc(t(m.text, lang))}</span></li>`).join('')}
+    </ol>
   </div>
 </section>`;
 }
 
-export function renderPage(content, { mode = 'public' } = {}) {
-  return `<main class="screens" data-mode="${mode}">${invitationScreen(content, mode)}${historyScreen(content, mode)}</main>`;
+function footer(content, { mode, lang, assetBase }) {
+  const c = content.contact;
+  const links = [];
+  if (isShown(c.whatsapp, mode)) links.push(`<a href="${esc(waLink(content, lang))}" target="_blank" rel="noopener noreferrer"${draft(c.whatsapp)}>${ICONS.whatsapp}<span>${esc(t(content.ui.footerWhatsapp, lang))}</span> ${ltr('+' + waDigits(c.whatsapp.value))}</a>`);
+  if (isShown(c.website, mode)) links.push(`<a href="${esc(c.website.value)}" target="_blank" rel="noopener noreferrer"${draft(c.website)}>${ICONS.globe}<span>${esc(t(content.ui.footerWebsite, lang))}</span> ${ltr(String(c.website.value).replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>`);
+  if (isShown(c.email, mode)) links.push(`<a href="mailto:${esc(c.email.value)}"${draft(c.email)}>${ICONS.mail}<span>${esc(t(content.ui.footerEmail, lang))}</span> ${ltr(c.email.value)}</a>`);
+  let qr = '';
+  if (isShown(c.qrImage, mode) && c.qrImage.value) {
+    const src = /^https?:/.test(c.qrImage.value) ? c.qrImage.value : `${assetBase}${c.qrImage.value.replace(/^\//, '')}`;
+    qr = `<img class="qr" src="${esc(src)}" width="112" height="112" alt="${esc(t(content.ui.qrLabel, lang))}"${draft(c.qrImage)}>`;
+  } else if (mode === 'preview') {
+    qr = `<div class="qr qr--placeholder" role="img" aria-label="${esc(t(content.ui.qrLabel, lang))}" data-draft>QR</div>`;
+  }
+  return `
+<footer class="footer">
+  <div class="wrap footer__in">
+    <p class="footer__name">${esc(t(content.company.name, lang))}</p>
+    ${links.length ? `<nav class="footer__links" aria-label="${esc(t(content.ui.footerWebsite, lang))}">${links.join('')}</nav>` : ''}
+    ${qr}
+  </div>
+</footer>`;
 }
 
-export function renderTitle(content) {
-  const t = content.ui.pageTitle;
-  const name = content.event.name.confirmed ? ` — ${content.event.name.value.ar}` : '';
-  return `${t.ar}${name} | ${t.en}`;
+/* ------------------------------------------------------------------ page */
+
+export function renderPage(content, { mode = 'public', lang = 'ar', assetBase = '', otherLangHref = '' } = {}) {
+  const ctx = { mode, lang, assetBase, otherLangHref: otherLangHref || (lang === 'ar' ? 'en/index.html' : '../index.html') };
+  return (
+    topbar(content, ctx) +
+    `<main data-mode="${mode}">` +
+    hero(content, ctx) +
+    details(content, ctx) +
+    solutions(content, ctx) +
+    booking(content, ctx) +
+    history(content, ctx) +
+    `</main>` +
+    footer(content, ctx)
+  );
+}
+
+export function renderTitle(content, lang = 'ar') {
+  const name = content.event.name.confirmed ? ` — ${t(content.event.name.value, lang)}` : '';
+  return `${t(content.ui.pageTitle, lang)}${name}`;
+}
+
+/** iCalendar file for «أضف إلى التقويم». Returns '' when the dates are not public. */
+export function renderIcs(content, siteUrl = '') {
+  const span = eventSpan(content, 'public');
+  if (!span) return '';
+  const utc = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const ev = content.event;
+  const name = ev.name.confirmed ? ev.name.value.ar : content.hero.headlineWithoutName.ar;
+  const place = [ev.venue.confirmed && ev.venue.value.ar, ev.hall.confirmed && `قاعة ${ev.hall.value}`, ev.booth.confirmed && `جناح ${ev.booth.value}`].filter(Boolean).join(' – ');
+  const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Al-Qafila//Exhibition invitation//AR',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:alqafila-${ev.dates.value.start}@omarkraym.github.io`,
+    `DTSTAMP:${utc(new Date().toISOString())}`,
+    `DTSTART:${utc(span.start)}`,
+    `DTEND:${utc(span.end)}`,
+    `SUMMARY:${icsText(`${content.company.name.ar} — ${name}`)}`,
+    place && `LOCATION:${icsText(place)}`,
+    `DESCRIPTION:${icsText([content.company.name.en, ev.booth.confirmed ? `Booth ${ev.booth.value}` : '', siteUrl].filter(Boolean).join(' — '))}`,
+    ev.mapUrl.confirmed && ev.mapUrl.value && `URL:${ev.mapUrl.value}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].filter(Boolean);
+  // RFC 5545: lines longer than 75 bytes are folded (CRLF + space), never inside a character.
+  const fold = (line) => {
+    const out = [];
+    let cur = '';
+    let bytes = 0;
+    for (const ch of line) {
+      const b = new TextEncoder().encode(ch).length;
+      if (bytes + b > (out.length ? 74 : 75)) {
+        out.push(cur);
+        cur = '';
+        bytes = 0;
+      }
+      cur += ch;
+      bytes += b;
+    }
+    out.push(cur);
+    return out.join('\r\n ');
+  };
+  return `${lines.map(fold).join('\r\n')}\r\n`;
 }

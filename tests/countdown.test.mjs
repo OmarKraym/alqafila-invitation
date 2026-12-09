@@ -46,7 +46,7 @@ check(probe.r.exists, `countdown is rendered (start ${probe.r.start})`);
   const expect = ['02', '03', '04', '04'];
   check(r.visible && r.tiles && !r.open, 'before start: tiles shown');
   check(JSON.stringify(r.nums.slice(0, 3)) === JSON.stringify(expect.slice(0, 3)) && ['03', '04'].includes(r.nums[3]), `before start: shows ${r.nums.join(':')} (expected 02:03:04:03-04)`);
-  check(r.label && r.label.includes('Opens in'), `before start: aria-label "${r.label}"`);
+  check(r.label && r.label.includes('يبدأ المعرض خلال'), `before start: aria-label "${r.label}"`);
   await page.clock.runFor(3000);
   const s2 = await page.evaluate(() => document.querySelector('[data-unit=s]').textContent);
   check(s2 !== r.nums[3], `ticks every second (${r.nums[3]} → ${s2})`);

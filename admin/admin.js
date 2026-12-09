@@ -8,8 +8,11 @@
  * Sign-in: a GitHub fine-grained token limited to this one repository,
  * with "Contents: Read and write" (and optionally "Actions: Read").
  */
-import '@fontsource-variable/alexandria/wght.css';
-import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+import '@fontsource/ibm-plex-sans-arabic/latin-400.css';
+import '@fontsource/ibm-plex-sans-arabic/latin-700.css';
 import './admin.css';
 import siteCss from '../src/styles/main.css?inline';
 import countdownScript from '../src/countdown.js?raw';
@@ -175,15 +178,34 @@ const isDirty = () => data && JSON.stringify(data) !== savedJson;
 
 /* ------------------------------------------------------------------ editor */
 
-// Event fields, in page order. kind: pair (Arabic + English), shared (one value), dates, url
+// Fields with a «مؤكد» switch, by section, in page order.
+// kind: pair (Arabic + English), shared (one value), dates, url, email, phone, path
 const EVENT_FIELDS = [
-  { key: 'name', title: 'اسم المعرض', kind: 'pair', hint: 'يظهر بأكبر خط في الصفحة.' },
-  { key: 'dates', title: 'التاريخ', kind: 'dates' },
-  { key: 'hours', title: 'الوقت', kind: 'shared', placeholder: '10:00 – 18:00', hint: 'قيمة واحدة تظهر للغتين.' },
-  { key: 'venue', title: 'المكان', kind: 'pair' },
+  { key: 'name', title: 'اسم المعرض', kind: 'pair', hint: 'يظهر في العنوان الرئيسي: «دعوة لزيارة جناحنا في …».' },
+  { key: 'venue', title: 'المكان', kind: 'pair', hint: 'اسم مركز المعارض والمدينة.' },
+  { key: 'mapUrl', title: 'رابط الخريطة الرسمي', kind: 'url', hint: 'يظهر رابط «عرض الموقع» تحت المكان فقط عند وجود رابط رسمي مؤكد.' },
   { key: 'hall', title: 'القاعة', kind: 'shared', placeholder: '3' },
-  { key: 'booth', title: 'رقم الجناح', kind: 'shared', placeholder: 'B-12' },
-  { key: 'mapUrl', title: 'رابط الخريطة الرسمي', kind: 'url', hint: 'يظهر زر «عرض الموقع | View map» فقط عند وجود رابط رسمي مؤكد.' },
+  { key: 'booth', title: 'الجناح', kind: 'shared', placeholder: 'B-12' },
+  { key: 'dates', title: 'التاريخ', kind: 'dates' },
+  { key: 'hours', title: 'ساعات العمل', kind: 'shared', placeholder: '10:00 – 18:00', hint: 'بهذا الشكل: 10:00 – 18:00. تُستعمل أيضاً في العداد وملف التقويم.' },
+].map((d) => ({ ...d, id: d.key, get: () => data.event[d.key] }));
+
+const HERO_FIELDS = [
+  { id: 'valueProp', title: 'جملة القيمة', kind: 'pair', maxlength: 160, hint: 'جملة واحدة قصيرة عن حلولكم في المدحرجات، تظهر تحت العنوان.', get: () => data.hero.valueProp },
+];
+
+const CONTACT_FIELDS = [
+  { id: 'whatsapp', title: 'رقم واتساب الشركة', kind: 'phone', placeholder: '218912345678', hint: 'بالصيغة الدولية بدون + أو 00. يفتح زر «تواصل عبر واتساب» محادثة مع هذا الرقم.', get: () => data.contact.whatsapp },
+  { id: 'website', title: 'الموقع الرسمي', kind: 'url', get: () => data.contact.website },
+  { id: 'email', title: 'البريد الإلكتروني', kind: 'email', placeholder: 'info@…', get: () => data.contact.email },
+  { id: 'qrImage', title: 'صورة رمز QR', kind: 'path', placeholder: 'assets/qr.png أو https://…', hint: 'رابط صورة QR للموقع أو بطاقة الاتصال. بدون صورة يظهر مكان فارغ في المعاينة فقط.', get: () => data.contact.qrImage },
+];
+
+const ALL_FIELDS = () => [
+  ...HERO_FIELDS,
+  ...EVENT_FIELDS,
+  ...data.solutions.items.map((item, i) => ({ id: `solution-${i}`, title: `الحل ${i + 1}`, kind: 'solution', get: () => item })),
+  ...CONTACT_FIELDS,
 ];
 
 function onEdit() {
@@ -198,42 +220,64 @@ function confirmedToggle(field, id) {
 }
 const card = (e) => e.target.closest('.field');
 
-function textInput({ id, value, dir, placeholder, type = 'text', onInput, label }) {
+function textInput({ id, value, dir, placeholder, type = 'text', onInput, label, maxlength }) {
   return el('div', { class: 'input' },
     el('label', { for: id }, label),
-    el('input', { id, type, value: value ?? '', dir, placeholder, oninput: (e) => { onInput(e.target.value); onEdit(); } }));
+    el('input', { id, type, value: value ?? '', dir, placeholder, maxlength, oninput: (e) => { onInput(e.target.value); onEdit(); } }));
 }
 
-function eventField(def) {
-  const field = data.event[def.key];
-  const id = `f-${def.key}`;
+function field(def) {
+  const f = def.get();
+  const id = `f-${def.id}`;
   let inputs;
   if (def.kind === 'pair') {
     inputs = [
-      textInput({ id: `${id}-ar`, label: 'بالعربية', value: field.value.ar, dir: 'rtl', onInput: (v) => (field.value.ar = v) }),
-      textInput({ id: `${id}-en`, label: 'English', value: field.value.en, dir: 'ltr', onInput: (v) => (field.value.en = v) }),
+      textInput({ id: `${id}-ar`, label: 'بالعربية', value: f.value.ar, dir: 'rtl', maxlength: def.maxlength, onInput: (v) => (f.value.ar = v) }),
+      textInput({ id: `${id}-en`, label: 'English', value: f.value.en, dir: 'ltr', maxlength: def.maxlength, onInput: (v) => (f.value.en = v) }),
     ];
   } else if (def.kind === 'dates') {
     inputs = [
-      textInput({ id: `${id}-start`, label: 'من', type: 'date', value: field.value.start, dir: 'ltr', onInput: (v) => (field.value.start = v) }),
-      textInput({ id: `${id}-end`, label: 'إلى', type: 'date', value: field.value.end, dir: 'ltr', onInput: (v) => (field.value.end = v) }),
+      textInput({ id: `${id}-start`, label: 'من', type: 'date', value: f.value.start, dir: 'ltr', onInput: (v) => (f.value.start = v) }),
+      textInput({ id: `${id}-end`, label: 'إلى', type: 'date', value: f.value.end, dir: 'ltr', onInput: (v) => (f.value.end = v) }),
     ];
   } else {
-    inputs = [
-      textInput({ id, label: def.kind === 'url' ? 'الرابط' : 'القيمة', type: def.kind === 'url' ? 'url' : 'text', value: field.value, dir: 'ltr', placeholder: def.kind === 'url' ? 'https://' : def.placeholder, onInput: (v) => (field.value = v) }),
-    ];
+    const type = { url: 'url', email: 'email', phone: 'tel' }[def.kind] || 'text';
+    const label = { url: 'الرابط', email: 'البريد', phone: 'الرقم', path: 'رابط الصورة' }[def.kind] || 'القيمة';
+    inputs = [textInput({ id, label, type, value: f.value, dir: 'ltr', placeholder: def.placeholder || (def.kind === 'url' ? 'https://' : ''), onInput: (v) => (f.value = v) })];
   }
   const extra =
     def.kind === 'dates'
       ? el('label', { class: 'toggle' },
           el('input', { type: 'checkbox', id: 'f-countdown', checked: !!data.event.countdown?.enabled, onchange: (e) => { data.event.countdown = { ...(data.event.countdown || {}), enabled: e.target.checked }; onEdit(); } }),
-          el('span', {}, 'إظهار العداد التنازلي (حتى يوم الافتتاح وساعة البدء من حقل «الوقت»)'))
+          el('span', {}, 'إظهار العداد التنازلي (حتى يوم الافتتاح وساعة البدء من «ساعات العمل»)'))
       : null;
-  return el('fieldset', { class: `field${field.confirmed ? ' is-confirmed' : ''}`, 'data-field': def.key },
+  return el('fieldset', { class: `field${f.confirmed ? ' is-confirmed' : ''}`, 'data-field': def.id },
     el('legend', {}, def.title),
     def.hint && el('p', { class: 'hint' }, def.hint),
     el('div', { class: `inputs inputs--${def.kind}` }, inputs),
-    el('div', { class: 'toggles' }, confirmedToggle(field, `${id}-ok`), extra));
+    el('div', { class: 'toggles' }, confirmedToggle(f, `${id}-ok`), extra));
+}
+
+function solutionRow(item, i) {
+  const id = `f-solution-${i}`;
+  return el('fieldset', { class: `field${item.confirmed ? ' is-confirmed' : ''}`, 'data-field': `solution-${i}` },
+    el('legend', {}, `الحل ${i + 1}`),
+    el('div', { class: 'inputs inputs--pair' },
+      textInput({ id: `${id}-title-ar`, label: 'العنوان بالعربية', value: item.title.ar, dir: 'rtl', maxlength: 60, onInput: (v) => (item.title.ar = v) }),
+      textInput({ id: `${id}-title-en`, label: 'Title in English', value: item.title.en, dir: 'ltr', maxlength: 60, onInput: (v) => (item.title.en = v) }),
+      textInput({ id: `${id}-text-ar`, label: 'الوصف بالعربية (سطران كحد أقصى)', value: item.text.ar, dir: 'rtl', maxlength: 140, onInput: (v) => (item.text.ar = v) }),
+      textInput({ id: `${id}-text-en`, label: 'Description in English (2 lines max)', value: item.text.en, dir: 'ltr', maxlength: 160, onInput: (v) => (item.text.en = v) })),
+    confirmedToggle(item, `${id}-ok`));
+}
+
+function whatsappMessage() {
+  const m = data.contact.whatsappMessage;
+  return el('fieldset', { class: 'field is-confirmed', 'data-field': 'whatsappMessage' },
+    el('legend', {}, 'نص رسالة واتساب الجاهزة'),
+    el('p', { class: 'hint' }, 'يظهر جاهزاً في محادثة واتساب عند الضغط على الزر، ويستطيع الزائر تعديله. اتركه فارغاً لفتح محادثة بدون نص.'),
+    el('div', { class: 'inputs inputs--pair' },
+      textInput({ id: 'f-waMsg-ar', label: 'بالعربية', value: m.ar, dir: 'rtl', maxlength: 200, onInput: (v) => (m.ar = v) }),
+      textInput({ id: 'f-waMsg-en', label: 'English', value: m.en, dir: 'ltr', maxlength: 200, onInput: (v) => (m.en = v) })));
 }
 
 function milestoneRow(m, index) {
@@ -261,14 +305,18 @@ function renderEditor() {
         el('a', { href: LIVE_URL, target: '_blank', rel: 'noopener' }, 'فتح الصفحة'),
         el('button', { type: 'button', class: 'btn btn--quiet btn--small', onclick: logout }, 'تسجيل الخروج'))),
     el('div', { class: 'layout' },
-      el('form', { class: 'editor', onsubmit: (e) => { e.preventDefault(); save(); } },
+      el('form', { class: 'editor', novalidate: true, onsubmit: (e) => { e.preventDefault(); save(); } },
+        el('p', { class: 'muted intro' }, 'الحقول غير المؤكدة لا تظهر للزوار. النصوص التي تبدأ بـ «[مثال]» أمثلة فقط: اكتب البيانات الرسمية ثم فعّل «مؤكد».'),
+        el('section', {}, el('h2', {}, '1. الواجهة'), HERO_FIELDS.map(field)),
+        el('section', {}, el('h2', {}, '2. تفاصيل الزيارة'), EVENT_FIELDS.map(field)),
         el('section', {},
-          el('h2', {}, 'بيانات المعرض'),
-          el('p', { class: 'muted' }, 'الحقول غير المؤكدة لا تظهر للزوار. اكتب البيانات الرسمية فقط ثم فعّل «مؤكد».'),
-          EVENT_FIELDS.map(eventField)),
+          el('h2', {}, '3. حلولنا'),
+          el('p', { class: 'muted' }, 'ثلاثة حلول، لكل حل عنوان ووصف لا يزيد عن سطرين.'),
+          data.solutions.items.map(solutionRow)),
+        el('section', {}, el('h2', {}, '4. الحجز والتواصل'), CONTACT_FIELDS.slice(0, 1).map(field), whatsappMessage(), CONTACT_FIELDS.slice(1).map(field)),
         el('section', {},
-          el('h2', {}, 'تاريخ الشركة'),
-          el('p', { class: 'muted' }, 'محطة واحدة تعرض سنة 1994 بخط كبير. محطتان أو أكثر تعرض خطاً زمنياً. أضف فقط ما هو موثّق في سجلات الشركة.'),
+          el('h2', {}, '5. تاريخ الشركة'),
+          el('p', { class: 'muted' }, 'أضف فقط ما هو موثّق في سجلات الشركة.'),
           ms.map(milestoneRow),
           el('button', { type: 'button', class: 'btn btn--quiet', onclick: () => { ms.push({ year: '', text: { ar: '', en: '' }, confirmed: false }); renderEditor(); onEdit(); } }, '+ إضافة محطة')),
         el('div', { class: 'savebar', role: 'region', 'aria-label': 'الحفظ' },
@@ -277,6 +325,7 @@ function renderEditor() {
       el('aside', { class: 'preview', 'aria-label': 'معاينة' },
         el('div', { class: 'preview__tools' },
           el('h2', {}, 'معاينة'),
+          segmented('lang', [['ar', 'العربية'], ['en', 'English']], previewState.lang),
           segmented('device', [['phone', 'هاتف'], ['desktop', 'حاسوب']], previewState.device),
           segmented('mode', [['public', 'كما يراها الزوار'], ['preview', 'مع المسودات']], previewState.mode)),
         el('div', { class: 'preview__frame', id: 'frameBox' }, el('iframe', { id: 'frame', title: 'معاينة صفحة الدعوة' })))),
@@ -288,7 +337,7 @@ function renderEditor() {
 
 /* ------------------------------------------------------------------ preview */
 
-const previewState = { device: 'phone', mode: 'public' };
+const previewState = { device: 'phone', mode: 'public', lang: 'ar' };
 const DEVICES = { phone: [390, 844], desktop: [1366, 768] };
 
 function segmented(name, options, current) {
@@ -321,7 +370,8 @@ function drawPreview() {
   frame.style.transform = `scale(${scale})`;
   frame.style.marginLeft = scale === 1 ? `${Math.max(0, (box.clientWidth - w) / 2)}px` : '0';
   box.style.height = `${Math.round(h * scale)}px`;
-  frame.srcdoc = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="${SITE_URL}"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${siteCss}</style></head><body>${renderPage(data, { mode: previewState.mode })}<script>${countdownScript.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
+  const lang = previewState.lang;
+  frame.srcdoc = `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><base href="${SITE_URL}"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${siteCss}</style></head><body>${renderPage(data, { mode: previewState.mode, lang, otherLangHref: '#' })}<script>${countdownScript.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 }
 window.addEventListener('resize', () => schedulePreview());
 
@@ -329,14 +379,21 @@ window.addEventListener('resize', () => schedulePreview());
 
 function validate() {
   const errors = [];
-  for (const def of EVENT_FIELDS) {
-    const f = data.event[def.key];
+  for (const def of ALL_FIELDS()) {
+    const f = def.get();
     if (!f.confirmed) continue;
-    const values = def.kind === 'pair' ? [f.value.ar, f.value.en] : def.kind === 'dates' ? [f.value.start] : [f.value];
-    if (values.some(isBlank)) errors.push([def.key, `«${def.title}» مؤكد لكنه فارغ.`]);
-    else if (values.some(isPlaceholder)) errors.push([def.key, `«${def.title}» مؤكد لكنه ما زال نصاً مؤقتاً بين [ ].`]);
-    if (def.kind === 'dates' && f.value.end && f.value.start > f.value.end) errors.push([def.key, 'تاريخ النهاية قبل تاريخ البداية.']);
-    if (def.kind === 'url' && !isBlank(f.value) && !/^https:\/\/\S+$/.test(f.value)) errors.push([def.key, 'رابط الخريطة يجب أن يبدأ بـ https://']);
+    const values =
+      def.kind === 'pair' ? [f.value.ar, f.value.en]
+      : def.kind === 'dates' ? [f.value.start]
+      : def.kind === 'solution' ? [f.title.ar, f.title.en, f.text.ar, f.text.en]
+      : [f.value];
+    if (values.some(isBlank)) errors.push([def.id, `«${def.title}» مؤكد لكنه فارغ.`]);
+    else if (values.some(isPlaceholder)) errors.push([def.id, `«${def.title}» مؤكد لكنه ما زال مثالاً أو نصاً مؤقتاً بين [ ].`]);
+    if (def.kind === 'dates' && f.value.end && f.value.start > f.value.end) errors.push([def.id, 'تاريخ النهاية قبل تاريخ البداية.']);
+    if (def.kind === 'url' && !isBlank(f.value) && !/^https:\/\/\S+$/.test(f.value)) errors.push([def.id, `«${def.title}» يجب أن يبدأ بـ https://`]);
+    if (def.kind === 'email' && !isBlank(f.value) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.value)) errors.push([def.id, 'البريد الإلكتروني غير صحيح.']);
+    if (def.kind === 'phone' && !/^\d{9,15}$/.test(String(f.value).replace(/[\s-]/g, ''))) errors.push([def.id, 'رقم واتساب يجب أن يكون أرقاماً بالصيغة الدولية، مثل 218912345678.']);
+    if (def.id === 'hours' && !/\d{1,2}:\d{2}.*\d{1,2}:\d{2}/.test(f.value)) errors.push([def.id, 'اكتب ساعات العمل بهذا الشكل: 10:00 – 18:00']);
   }
   data.history.milestones.forEach((m, i) => {
     if (!m.confirmed) return;

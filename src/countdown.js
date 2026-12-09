@@ -11,17 +11,9 @@
  */
 (function () {
   const pad = (n) => String(n).padStart(2, '0');
-  // Change a digit tile; a short roll shows the change (CSS turns it off for reduced motion).
-  function set(el, text) {
-    if (el.textContent === text) return;
-    const first = el.dataset.ready !== '1';
-    el.textContent = text;
-    el.dataset.ready = '1';
-    if (first) return;
-    el.classList.remove('roll');
-    void el.offsetWidth;
-    el.classList.add('roll');
-  }
+  const set = (el, text) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
 
   function startCountdown(box) {
     const start = Date.parse(box.dataset.start);

@@ -1,14 +1,14 @@
 :root {
-  --paper: #f3f4f1;
-  --card: #fafbf9;
-  --graphite: #23272b;
-  --ink-2: #4f555c;
-  --rule: #cbcfcc;
-  --bronze: #7a6040;
+  --paper: #f8fafc;
+  --card: #ffffff;
+  --graphite: #0f172a;
+  --ink-2: #334155;
+  --rule: #cbd5e1;
+  --bronze: #9a3412;
   --ok: #2f6b3f;
   --error: #a3322a;
-  --font-ar: 'Alexandria Variable', 'Noto Sans Arabic', Tahoma, sans-serif;
-  --font-en: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font-ar: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', Tahoma, sans-serif;
+  --font-en: 'IBM Plex Sans Arabic', 'Helvetica Neue', Arial, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body {
@@ -152,3 +152,4 @@ a { color: var(--bronze); }
   background: #fff;
 }
 .preview__frame iframe { border: 0; transform-origin: top left; display: block; }
+.intro { margin-bottom: 1.5rem; }

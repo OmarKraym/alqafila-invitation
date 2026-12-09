@@ -104,6 +104,42 @@ for (const [w, h, label] of [[390, 844, 'phone'], [1366, 900, 'desktop']]) {
   await ctx.close();
 }
 
+// New content blocks: examples can't be confirmed, WhatsApp must be a real number
+{
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const page = await ctx.newPage();
+  const state = { sha: 'sha0', text: content, puts: [] };
+  await mockGitHub(page, state);
+  await page.goto(`${base}admin/`);
+  await page.fill('#token', 'good-token');
+  await page.click('button[type=submit]');
+  await page.waitForSelector('#f-valueProp-ar');
+  await page.check('#f-solution-0-ok');
+  await page.click('#save');
+  await page.waitForSelector('.savebar__status.is-error');
+  check(state.puts.length === 0 && (await page.$('[data-field="solution-0"].has-error')), 'solution still marked [مثال] cannot be confirmed');
+  await page.fill('#f-solution-0-text-ar', 'مدحرجات أسطوانية وكروية للمعدات الثقيلة.');
+  await page.fill('#f-solution-0-text-en', 'Cylindrical and spherical bearings for heavy equipment.');
+  await page.fill('#f-whatsapp', '0912');
+  await page.check('#f-whatsapp-ok');
+  await page.click('#save');
+  await page.waitForSelector('[data-field="whatsapp"].has-error');
+  check(state.puts.length === 0, 'short WhatsApp number is blocked');
+  await page.fill('#f-whatsapp', '218 91 234 5678');
+  await page.click('#save');
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent.includes('تم'));
+  const saved = JSON.parse(state.text);
+  check(saved.contact.whatsapp.confirmed && saved.solutions.items[0].confirmed && saved.solutions.items[0].text.ar.startsWith('مدحرجات'), 'solution and WhatsApp saved');
+  await page.waitForTimeout(400);
+  const href = await page.frameLocator('#frame').locator('#booking a').getAttribute('href');
+  check(/^https:\/\/wa\.me\/218912345678\?text=/.test(href), `preview WhatsApp button → ${href.slice(0, 40)}…`);
+  await page.click('.seg__btn:has-text("English")');
+  await page.waitForTimeout(400);
+  const dir = await page.frameLocator('#frame').locator('html').getAttribute('dir');
+  check(dir === 'ltr', 'preview switches to English (ltr)');
+  await ctx.close();
+}
+
 // A key with Contents: Read-only signs in but cannot save → message says what to change
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });

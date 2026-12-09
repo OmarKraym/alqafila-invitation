@@ -16,16 +16,6 @@
     },
     "founded": 1994
   },
-  "invitation": {
-    "lead": {
-      "ar": "تدعوكم شركة القافلة لزيارة جناحها في",
-      "en": "Al-Qafila Company invites you to visit its booth at"
-    },
-    "leadWithoutName": {
-      "ar": "تدعوكم شركة القافلة لزيارة جناحها",
-      "en": "Al-Qafila Company invites you to visit its booth."
-    }
-  },
   "event": {
     "name": {
       "value": {
@@ -37,7 +27,7 @@
     "dates": {
       "label": {
         "ar": "التاريخ",
-        "en": "Date"
+        "en": "Dates"
       },
       "value": {
         "start": "2026-12-12",
@@ -47,8 +37,8 @@
     },
     "hours": {
       "label": {
-        "ar": "الوقت",
-        "en": "Hours"
+        "ar": "ساعات العمل",
+        "en": "Opening hours"
       },
       "value": "10:00 – 18:00",
       "confirmed": false
@@ -74,7 +64,7 @@
     },
     "booth": {
       "label": {
-        "ar": "رقم الجناح",
+        "ar": "الجناح",
         "en": "Booth"
       },
       "value": "B-12",
@@ -114,14 +104,6 @@
     ]
   },
   "ui": {
-    "toHistory": {
-      "ar": "تاريخ الشركة",
-      "en": "Company history"
-    },
-    "toInvitation": {
-      "ar": "تفاصيل الدعوة",
-      "en": "Invitation details"
-    },
     "viewMap": {
       "ar": "عرض الموقع",
       "en": "View map"
@@ -165,6 +147,136 @@
           "en": "Sec"
         }
       }
+    },
+    "detailsHeading": {
+      "ar": "تفاصيل الزيارة",
+      "en": "Visit details"
+    },
+    "hallBooth": {
+      "ar": "رقم القاعة والجناح",
+      "en": "Hall & booth"
+    },
+    "ctaBook": {
+      "ar": "احجز موعد زيارة",
+      "en": "Book a visit"
+    },
+    "ctaCalendar": {
+      "ar": "أضف إلى التقويم",
+      "en": "Add to calendar"
+    },
+    "whatsappButton": {
+      "ar": "تواصل عبر واتساب",
+      "en": "Chat on WhatsApp"
+    },
+    "footerWhatsapp": {
+      "ar": "واتساب",
+      "en": "WhatsApp"
+    },
+    "footerWebsite": {
+      "ar": "الموقع الرسمي",
+      "en": "Website"
+    },
+    "footerEmail": {
+      "ar": "البريد الإلكتروني",
+      "en": "Email"
+    },
+    "qrLabel": {
+      "ar": "رمز QR للموقع أو بطاقة الاتصال",
+      "en": "QR code for the location or contact card"
+    },
+    "langName": {
+      "ar": "العربية",
+      "en": "English"
+    }
+  },
+  "hero": {
+    "headline": {
+      "ar": "دعوة لزيارة جناحنا في",
+      "en": "Visit our booth at"
+    },
+    "headlineWithoutName": {
+      "ar": "دعوة لزيارة جناحنا",
+      "en": "Visit our booth"
+    },
+    "valueProp": {
+      "value": {
+        "ar": "[مثال] مدحرجات صناعية أصلية ودعم فني يقلل توقف خطوط الإنتاج.",
+        "en": "[Example] Genuine industrial bearings and technical support that cut production downtime."
+      },
+      "confirmed": false
+    }
+  },
+  "solutions": {
+    "heading": {
+      "ar": "حلولنا",
+      "en": "Our solutions"
+    },
+    "items": [
+      {
+        "title": {
+          "ar": "مدحرجات الأحمال الثقيلة",
+          "en": "Heavy-load bearings"
+        },
+        "text": {
+          "ar": "[مثال] مدحرجات أسطوانية وكروية للمعدات الثقيلة والرافعات وخطوط الإنتاج.",
+          "en": "[Example] Cylindrical and spherical roller bearings for heavy equipment, cranes and production lines."
+        },
+        "confirmed": false
+      },
+      {
+        "title": {
+          "ar": "حلول تقليل الاحتكاك",
+          "en": "Friction reduction"
+        },
+        "text": {
+          "ar": "[مثال] اختيار المدحرجة والتشحيم المناسبين لإطالة عمر المعدات وتقليل الأعطال.",
+          "en": "[Example] The right bearing and lubrication to extend equipment life and reduce failures."
+        },
+        "confirmed": false
+      },
+      {
+        "title": {
+          "ar": "الوكالات المعتمدة",
+          "en": "Authorised agencies"
+        },
+        "text": {
+          "ar": "[مثال] وكيل معتمد لعلامات عالمية؛ اكتب أسماء العلامات هنا.",
+          "en": "[Example] Authorised agent for global brands; list the brand names here."
+        },
+        "confirmed": false
+      }
+    ]
+  },
+  "booking": {
+    "heading": {
+      "ar": "احجز موعد زيارة",
+      "en": "Book a visit"
+    },
+    "text": {
+      "ar": "راسلنا على واتساب لتحديد موعد يناسبك في الجناح.",
+      "en": "Message us on WhatsApp to set a time that suits you at the booth."
+    }
+  },
+  "contact": {
+    "whatsapp": {
+      "value": "[2189XXXXXXXX]",
+      "confirmed": false
+    },
+    "whatsappMessage": {
+      "ar": "مرحباً، أود حجز موعد لزيارة جناح شركة القافلة في المعرض.",
+      "en": "Hello, I would like to book a visit to the Al-Qafila booth at the exhibition."
+    },
+    "website": {
+      "value": "[https://example.ly]",
+      "confirmed": false
+    },
+    "email": {
+      "value": "[info@example.ly]",
+      "confirmed": false
+    },
+    "qrImage": {
+      "value": "",
+      "confirmed": false
     }
   }
 }

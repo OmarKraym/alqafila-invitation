@@ -8,18 +8,20 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:fit": "node tests/fit.test.mjs",
     "build:test": "INVITE_FIXTURE=longest vite build --outDir dist-test --emptyOutDir",
     "build:test-timeline": "INVITE_FIXTURE=timeline vite build --outDir dist-test-timeline --emptyOutDir",
     "test:admin": "node tests/admin.test.mjs",
-    "test:countdown": "node tests/countdown.test.mjs"
-  },
-  "dependencies": {
-    "@fontsource-variable/alexandria": "^5.3.1",
-    "@fontsource-variable/archivo": "^5.3.1"
+    "test:countdown": "node tests/countdown.test.mjs",
+    "test:page": "node tests/page.test.mjs",
+    "test": "npm run build:test && node tests/page.test.mjs && npm run build && node tests/admin.test.mjs && node tests/countdown.test.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/alexandria": "^5.3.1",
+    "@fontsource-variable/archivo": "^5.3.1",
     "playwright-core": "^1.63.0",
     "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1"
   }
 }
